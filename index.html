@@ -1,0 +1,3920 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Das große Contag Weihnachts-Quiz</title>
+  <!-- Supabase JS v2 (UMD fuer direktes Hosting auf GitHub Pages ohne Build-Schritt) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & BASIS-STYLING
+       ========================================================= */
+    :root {
+      --bg-main: #0F241D;
+      --bg-card: #173329;
+      --bg-card-hover: #1D3E32;
+      --bg-input: #0C1D17;
+      --text-main: #F8F5EE;
+      --text-muted: #C4D0C8;
+      --gold: #E5B95C;
+      --gold-bright: #F4D27A;
+      --gold-border: rgba(229, 185, 92, 0.25);
+      --gold-border-strong: rgba(229, 185, 92, 0.65);
+      --red: #C04242;
+      --red-bg: rgba(192, 66, 66, 0.18);
+      --green: #38A169;
+      --green-bg: rgba(56, 161, 105, 0.2);
+      --amber: #D69E2E;
+      --amber-bg: rgba(214, 158, 46, 0.2);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(229, 185, 92, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(56, 161, 105, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(192, 66, 66, 0.06) 0%, transparent 50%);
+      padding-bottom: 4rem;
+    }
+
+    /* =========================================================
+       CANVAS OVERLAYS (SCHNEE & KONFETTI)
+       ========================================================= */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* =========================================================
+       LICHTERKETTE AM OBEREN RAND
+       ========================================================= */
+    .fairy-lights-wrap {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      overflow: hidden;
+      line-height: 0;
+      pointer-events: none;
+    }
+
+    .fairy-lights-svg {
+      width: 100%;
+      min-width: 720px;
+      height: 44px;
+      display: block;
+    }
+
+    @keyframes bulbGlow {
+      0%, 100% { opacity: 0.65; filter: drop-shadow(0 0 3px currentColor); }
+      50% { opacity: 1; filter: drop-shadow(0 0 9px currentColor); }
+    }
+
+    .bulb { animation: bulbGlow 2.8s ease-in-out infinite; }
+    .bulb-delay-1 { animation-delay: 0.4s; }
+    .bulb-delay-2 { animation-delay: 0.9s; }
+    .bulb-delay-3 { animation-delay: 1.5s; }
+    .bulb-delay-4 { animation-delay: 2.1s; }
+
+    /* =========================================================
+       HAUPTCONTAINER & LAYOUT
+       ========================================================= */
+    .app-container {
+      position: relative;
+      z-index: 10;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0.75rem 1.4rem 3rem;
+    }
+
+    .mobile-narrow {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* =========================================================
+       BUTTONS & INTERAKTIVE ELEMENTE
+       ========================================================= */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: var(--radius-md);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 1.5px solid var(--gold-border);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: var(--gold-border-strong);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #E5B95C 0%, #C99738 100%);
+      color: #0F241D;
+      border: 1.5px solid #F4D27A;
+      box-shadow: 0 4px 16px rgba(229, 185, 92, 0.25);
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #F0C86E 0%, #D9A543 100%);
+      box-shadow: 0 6px 20px rgba(229, 185, 92, 0.38);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #38A169 0%, #2F855A 100%);
+      color: #FFFFFF;
+      border: 1.5px solid #68D391;
+      box-shadow: 0 4px 14px rgba(56, 161, 105, 0.28);
+    }
+
+    .btn-green:hover:not(:disabled) {
+      background: linear-gradient(135deg, #42B376 0%, #349464 100%);
+    }
+
+    .btn-lg {
+      padding: 0.95rem 1.8rem;
+      font-size: 1.15rem;
+      border-radius: 14px;
+    }
+
+    .btn-sm {
+      padding: 0.45rem 0.85rem;
+      font-size: 0.9rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-xs {
+      padding: 0.32rem 0.6rem;
+      font-size: 0.82rem;
+      border-radius: 6px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-danger {
+      background: rgba(192, 66, 66, 0.16);
+      border-color: rgba(192, 66, 66, 0.5);
+      color: #FFD6D6;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(192, 66, 66, 0.3);
+      border-color: var(--red);
+    }
+
+    .btn-ghost {
+      background: rgba(23, 51, 41, 0.65);
+      border-color: var(--gold-border);
+      color: var(--text-main);
+    }
+
+    /* =========================================================
+       KARTEN, HEADER & STATUS-PILLS
+       ========================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--gold-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.15rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .progress-pill {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: 0.02em;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: rgba(229, 185, 92, 0.14);
+      border: 1px solid rgba(229, 185, 92, 0.45);
+      color: var(--gold-bright);
+    }
+
+    .room-code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: rgba(15, 36, 29, 0.9);
+      border: 1.5px solid var(--gold);
+      color: var(--gold-bright);
+      cursor: pointer;
+    }
+
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #9AE6B4;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(56, 161, 105, 0.16);
+      border: 1px solid rgba(56, 161, 105, 0.45);
+    }
+
+    .live-dot.is-offline {
+      color: #FEB2B2;
+      background: rgba(192, 66, 66, 0.2);
+      border-color: rgba(192, 66, 66, 0.55);
+    }
+
+    .dot-circle {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* =========================================================
+       SPIELLEITER LIVE-SCOREBOARD (NUR AUF LAPTOP SICHTBAR)
+       ========================================================= */
+    .host-scoreboard-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.7rem 1.1rem;
+      margin-bottom: 1.1rem;
+      background: rgba(12, 29, 23, 0.78);
+      border: 1.5px solid var(--gold-border);
+      border-radius: var(--radius-md);
+    }
+
+    .host-sb-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-right: 0.35rem;
+    }
+
+    .host-sb-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .host-sb-chip strong {
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================
+       STARTSEITE & MODUS-SCHALTER
+       ========================================================= */
+    .setup-wrapper {
+      max-width: 860px;
+      margin: 0.75rem auto 0;
+    }
+
+    .setup-topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 0.5rem;
+    }
+
+    .setup-hero {
+      text-align: center;
+      padding: 1.2rem 1rem 1.4rem;
+    }
+
+    .setup-hero-icons {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .setup-title {
+      margin: 0;
+      font-size: clamp(1.85rem, 4.2vw, 3rem);
+      font-weight: 900;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+      letter-spacing: 0.01em;
+    }
+
+    .setup-subtitle {
+      margin: 0.5rem 0 0;
+      font-size: 1.08rem;
+      color: var(--text-muted);
+    }
+
+    .mode-switch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.2rem;
+      margin-top: 0.75rem;
+    }
+
+    .mode-card {
+      padding: 1.75rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+      text-align: center;
+    }
+
+    .mode-card h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--gold-bright);
+    }
+
+    .mode-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1.5px solid rgba(229, 185, 92, 0.32);
+      border-radius: var(--radius-sm);
+      padding: 0.78rem 0.95rem;
+      font-size: 1.12rem;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(229, 185, 92, 0.18);
+    }
+
+    .text-input::placeholder {
+      color: rgba(196, 208, 200, 0.45);
+      font-weight: 500;
+    }
+
+    .code-input {
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      font-size: 1.55rem;
+      font-weight: 900;
+    }
+
+    .error-banner {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background: var(--red-bg);
+      border: 1.5px solid var(--red);
+      color: #FFD6D6;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 0.85rem;
+    }
+
+    .info-banner {
+      padding: 0.9rem 1.1rem;
+      border-radius: var(--radius-md);
+      background: rgba(229, 185, 92, 0.12);
+      border: 1.5px solid var(--gold);
+      color: var(--text-main);
+      font-size: 0.96rem;
+      margin-bottom: 1rem;
+    }
+
+    /* =========================================================
+       LOBBY & RAUM-CODE-BOX
+       ========================================================= */
+    .big-room-code-card {
+      text-align: center;
+      padding: 1.6rem 1.4rem;
+      margin-bottom: 1.25rem;
+      background: linear-gradient(135deg, rgba(229, 185, 92, 0.12) 0%, var(--bg-card) 70%);
+    }
+
+    .big-room-code {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: var(--gold-bright);
+      margin: 0.35rem 0 0.8rem;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .lobby-teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 0.9rem;
+      margin: 1rem 0 1.4rem;
+    }
+
+    .lobby-team-item {
+      padding: 0.95rem 1.1rem;
+      border-radius: var(--radius-md);
+      background: rgba(12, 29, 23, 0.72);
+      border: 1.5px solid var(--gold-border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .lobby-team-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slot-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--green-bg);
+      border: 1px solid var(--green);
+      color: #9AE6B4;
+    }
+
+    .slot-badge.is-free {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: #FAF089;
+    }
+
+    /* =========================================================
+       FRAGEBEREICH
+       ========================================================= */
+    .question-card {
+      padding: 1.4rem 1.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .question-layout {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .question-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .question-number-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 0.35rem;
+    }
+
+    .question-text {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.2vw, 2rem);
+      font-weight: 800;
+      line-height: 1.32;
+      color: var(--text-main);
+    }
+
+    .question-motif-box {
+      flex-shrink: 0;
+      width: 96px;
+      height: 96px;
+      border-radius: 16px;
+      background: rgba(15, 36, 29, 0.75);
+      border: 1.5px solid var(--gold-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.45rem;
+    }
+
+    .question-motif-box svg {
+      width: 76px;
+      height: 76px;
+      display: block;
+    }
+
+    /* MC-Optionen im Fragebereich (Host-Ansicht) */
+    .mc-options-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.2rem;
+    }
+
+    .mc-option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      padding: 0.9rem 1.05rem;
+      border-radius: var(--radius-md);
+      background: rgba(15, 36, 29, 0.68);
+      border: 1.5px solid var(--gold-border);
+      font-size: 1.05rem;
+      line-height: 1.4;
+      text-align: left;
+      color: var(--text-main);
+    }
+
+    .mc-option-letter {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(229, 185, 92, 0.16);
+      border: 1px solid rgba(229, 185, 92, 0.45);
+      color: var(--gold-bright);
+      font-weight: 900;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mc-option-item.is-correct-reveal {
+      background: var(--green-bg);
+      border-color: var(--green);
+      box-shadow: 0 0 18px rgba(56, 161, 105, 0.22);
+    }
+
+    .mc-option-item.is-correct-reveal .mc-option-letter {
+      background: var(--green);
+      border-color: #68D391;
+      color: #FFFFFF;
+    }
+
+    /* Klickbare Optionen auf Team-Handy */
+    .team-mc-btn {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .team-mc-btn.is-selected {
+      background: rgba(229, 185, 92, 0.22);
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(229, 185, 92, 0.25);
+    }
+
+    .team-mc-btn.is-selected .mc-option-letter {
+      background: var(--gold);
+      color: #0F241D;
+      border-color: var(--gold-bright);
+    }
+
+    .team-mc-btn.res-correct {
+      background: var(--green-bg);
+      border-color: var(--green);
+    }
+    .team-mc-btn.res-correct .mc-option-letter {
+      background: var(--green);
+      color: #FFF;
+      border-color: #68D391;
+    }
+
+    .team-mc-btn.res-wrong {
+      background: var(--red-bg);
+      border-color: var(--red);
+    }
+    .team-mc-btn.res-wrong .mc-option-letter {
+      background: var(--red);
+      color: #FFF;
+      border-color: #FC8181;
+    }
+
+    .team-mc-btn.res-missed {
+      background: rgba(56, 161, 105, 0.1);
+      border: 2px dashed var(--green);
+    }
+    .team-mc-btn.res-missed .mc-option-letter {
+      background: rgba(56, 161, 105, 0.35);
+      color: #9AE6B4;
+      border-color: var(--green);
+    }
+
+    /* Loesungs-Box & Host-Vorschau */
+    .solution-box {
+      margin-top: 1.25rem;
+      padding: 1.15rem 1.35rem;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(56, 161, 105, 0.16) 0%, rgba(229, 185, 92, 0.12) 100%);
+      border: 2px solid var(--gold);
+      animation: fadeSlideIn 0.28s ease-out;
+    }
+
+    .host-secret-box {
+      margin-top: 1.1rem;
+      padding: 0.95rem 1.2rem;
+      border-radius: var(--radius-md);
+      background: rgba(12, 29, 23, 0.85);
+      border: 1.5px dashed var(--gold-border-strong);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .solution-label {
+      font-size: 0.84rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--gold-bright);
+      margin-bottom: 0.3rem;
+    }
+
+    .solution-text {
+      margin: 0;
+      font-size: clamp(1.08rem, 1.6vw, 1.35rem);
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .solution-extra {
+      margin: 0.45rem 0 0;
+      font-size: 0.98rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       TEAM-SPALTEN (SPIELLEITER QUERFORMAT)
+       ========================================================= */
+    .teams-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+    }
+
+    .teams-grid {
+      display: grid;
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    .team-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--gold-border);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.05rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+      min-width: 240px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .team-card.is-winner-highlight {
+      border-color: var(--gold);
+      box-shadow: 0 0 22px rgba(229, 185, 92, 0.24);
+      background: linear-gradient(180deg, rgba(229, 185, 92, 0.1) 0%, var(--bg-card) 45%);
+    }
+
+    .team-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--gold-border);
+    }
+
+    .team-name {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      word-break: break-word;
+    }
+
+    .team-sub-meta {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .question-points-pill {
+      flex-shrink: 0;
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      background: rgba(15, 36, 29, 0.8);
+      border: 1.5px solid var(--gold-border);
+      color: var(--text-main);
+    }
+
+    .question-points-pill.pts-positive {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: #9AE6B4;
+    }
+
+    .question-points-pill.pts-zero {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: #FEB2B2;
+    }
+
+    .status-pill-wait {
+      padding: 0.85rem 0.75rem;
+      border-radius: var(--radius-md);
+      background: rgba(15, 36, 29, 0.55);
+      border: 1.5px dashed var(--gold-border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .status-pill-locked {
+      padding: 0.85rem 0.85rem;
+      border-radius: var(--radius-md);
+      background: rgba(56, 161, 105, 0.14);
+      border: 1.5px solid rgba(56, 161, 105, 0.55);
+      color: #E6FFFA;
+      font-size: 0.96rem;
+    }
+
+    .team-card-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid rgba(229, 185, 92, 0.14);
+    }
+
+    /* MC Mini-Toggles fuer Host-Auswertung & manuelles Fallback */
+    .mc-toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.55rem;
+    }
+
+    .mc-toggle-btn {
+      padding: 0.7rem 0.45rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 2px solid rgba(229, 185, 92, 0.28);
+      color: var(--text-main);
+      font-size: 1.2rem;
+      font-weight: 900;
+    }
+
+    .mc-toggle-btn.is-selected {
+      background: rgba(229, 185, 92, 0.24);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    .mc-toggle-btn.res-correct { background: var(--green); border-color: #68D391; color: #FFF; opacity: 1; }
+    .mc-toggle-btn.res-wrong { background: var(--red); border-color: #FC8181; color: #FFF; opacity: 1; }
+    .mc-toggle-btn.res-missed { background: rgba(56, 161, 105, 0.14); border: 2px dashed var(--green); color: #9AE6B4; opacity: 0.95; }
+    .mc-toggle-btn.res-neutral { opacity: 0.35; }
+
+    /* Bewertungs-Buttons (Host) */
+    .grade-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .grade-btn {
+      width: 100%;
+      padding: 0.78rem 0.85rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 2px solid rgba(229, 185, 92, 0.24);
+      color: var(--text-main);
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .grade-btn:hover { border-color: var(--gold); }
+    .grade-btn.active-wrong { background: var(--red); border-color: #FEB2B2; color: #FFF; }
+    .grade-btn.active-partial { background: var(--amber); border-color: #FAF089; color: #0F241D; }
+    .grade-btn.active-right { background: var(--green); border-color: #9AE6B4; color: #FFF; }
+
+    /* Schaetzfragen */
+    .estimate-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .estimate-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .estimate-field {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 2px solid rgba(229, 185, 92, 0.38);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 0.95rem;
+      font-size: 1.45rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+
+    .estimate-field:focus {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 3px rgba(229, 185, 92, 0.2);
+    }
+
+    .unit-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .unit-btn {
+      padding: 0.75rem 0.35rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1.5px solid rgba(229, 185, 92, 0.32);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .unit-btn.is-selected {
+      background: var(--gold);
+      border-color: var(--gold-bright);
+      color: #0F241D;
+    }
+
+    .estimate-result-box {
+      background: rgba(15, 36, 29, 0.65);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .estimate-val-line { font-size: 1.12rem; font-weight: 800; }
+    .estimate-diff-line { font-size: 0.92rem; color: var(--text-muted); }
+
+    .estimate-winner-tag {
+      display: inline-block;
+      margin-top: 0.25rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--green-bg);
+      border: 1px solid var(--green);
+      color: #9AE6B4;
+      font-size: 0.86rem;
+      font-weight: 800;
+      align-self: flex-start;
+    }
+
+    /* Team-Feedback Banner (OHNE Punkte!) */
+    .team-feedback-banner {
+      padding: 1.15rem 1.25rem;
+      border-radius: var(--radius-md);
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      margin-top: 1rem;
+    }
+
+    .team-feedback-banner.fb-right {
+      background: var(--green-bg);
+      border: 2px solid var(--green);
+      color: #9AE6B4;
+    }
+
+    .team-feedback-banner.fb-partial {
+      background: var(--amber-bg);
+      border: 2px solid var(--amber);
+      color: #FAF089;
+    }
+
+    .team-feedback-banner.fb-wrong {
+      background: var(--red-bg);
+      border: 2px solid var(--red);
+      color: #FEB2B2;
+    }
+
+    .team-feedback-banner.fb-wait {
+      background: rgba(15, 36, 29, 0.72);
+      border: 1.5px dashed var(--gold);
+      color: var(--gold-bright);
+    }
+
+    /* =========================================================
+       UNTERE AKTIONSLEISTE (HOST)
+       ========================================================= */
+    .quiz-footer-bar {
+      margin-top: 1.35rem;
+      padding: 1.1rem 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .footer-status-hint {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .footer-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* =========================================================
+       ENDERGEBNIS & SPANNUNGS-ZAEHLER
+       ========================================================= */
+    .results-wrapper {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .results-hero {
+      text-align: center;
+      padding: 1.6rem 1.3rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .winner-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      margin-top: 0.7rem;
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.86); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .winner-names {
+      font-size: clamp(1.6rem, 3.2vw, 2.5rem);
+      font-weight: 900;
+      color: var(--gold-bright);
+      margin: 0;
+    }
+
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .ranking-row {
+      display: grid;
+      grid-template-columns: 64px minmax(130px, 230px) 1fr 118px;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.95rem 1.25rem;
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      border: 1.5px solid var(--gold-border);
+      box-shadow: var(--shadow-card);
+    }
+
+    .ranking-row.is-first-place {
+      border-color: var(--gold-bright);
+      background: linear-gradient(90deg, rgba(229, 185, 92, 0.22) 0%, var(--bg-card) 60%);
+      box-shadow: 0 0 28px rgba(229, 185, 92, 0.26);
+    }
+
+    .ranking-row.is-my-team {
+      outline: 2px solid #68D391;
+      outline-offset: 2px;
+    }
+
+    .rank-badge {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+      text-align: center;
+    }
+
+    .rank-team-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .rank-bar-track {
+      height: 20px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid rgba(229, 185, 92, 0.25);
+      overflow: hidden;
+    }
+
+    .rank-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38A169 0%, #E5B95C 100%);
+      transition: width 0.06s linear;
+    }
+
+    .ranking-row.is-first-place .rank-bar-fill {
+      background: linear-gradient(90deg, #E5B95C 0%, #FFF0B3 100%);
+    }
+
+    .rank-score {
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Detail-Tabelle */
+    .details-card {
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .details-toggle-summary {
+      cursor: pointer;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .details-toggle-summary::-webkit-details-marker { display: none; }
+
+    .details-table-wrap { margin-top: 1rem; overflow-x: auto; }
+
+    table.results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+    table.results-table th, table.results-table td {
+      padding: 0.65rem 0.7rem;
+      border-bottom: 1px solid rgba(229, 185, 92, 0.2);
+      text-align: left;
+      vertical-align: top;
+    }
+    table.results-table th {
+      color: var(--gold-bright);
+      font-weight: 800;
+      background: rgba(15, 36, 29, 0.65);
+      white-space: nowrap;
+    }
+    table.results-table td.num-col, table.results-table th.num-col {
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    table.results-table tfoot td {
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--gold-bright);
+      background: rgba(229, 185, 92, 0.12);
+      border-top: 2px solid var(--gold);
+    }
+
+    /* =========================================================
+       TOAST & MODAL
+       ========================================================= */
+    .toast {
+      position: fixed;
+      bottom: 1.4rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      padding: 0.75rem 1.35rem;
+      border-radius: 999px;
+      background: #0C1D17;
+      border: 1.5px solid var(--gold);
+      color: var(--gold-bright);
+      font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(6, 16, 13, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-card);
+      border: 2px solid var(--gold);
+      border-radius: var(--radius-lg);
+      padding: 1.6rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-title { margin: 0 0 0.6rem; font-size: 1.35rem; font-weight: 900; color: var(--gold-bright); }
+    .modal-body { margin: 0 0 1.35rem; font-size: 1.02rem; color: var(--text-main); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; }
+
+    /* =========================================================
+       MOBILE-FIRST ANPASSUNGEN FUER HANDYS (HOCHFORMAT)
+       ========================================================= */
+    @media (max-width: 760px) {
+      .app-container { padding: 0.55rem 0.8rem 2.8rem; }
+      .question-card { padding: 1.15rem 1.05rem; }
+      .question-layout { flex-direction: column; gap: 0.8rem; }
+      .question-motif-box { width: 68px; height: 68px; border-radius: 12px; }
+      .question-motif-box svg { width: 54px; height: 54px; }
+      .mc-options-list { grid-template-columns: 1fr; }
+      .ranking-row { grid-template-columns: 46px 1fr 94px; padding: 0.85rem 0.95rem; gap: 0.6rem; }
+      .rank-bar-track { grid-column: 1 / -1; order: 4; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Lichterkette -->
+  <div class="fairy-lights-wrap" aria-hidden="true">
+    <svg class="fairy-lights-svg" viewBox="0 0 1440 48" preserveAspectRatio="none">
+      <path d="M0,8 Q120,34 240,12 T480,12 T720,12 T960,12 T1200,12 T1440,10"
+            fill="none" stroke="#3B5E4E" stroke-width="2.5" />
+      <g class="bulb" style="color:#F4D27A"><line x1="70" y1="18" x2="70" y2="25" stroke="#557A69" stroke-width="2"/><circle cx="70" cy="30" r="6" fill="#F4D27A"/></g>
+      <g class="bulb bulb-delay-1" style="color:#E05A5A"><line x1="165" y1="22" x2="165" y2="29" stroke="#557A69" stroke-width="2"/><circle cx="165" cy="34" r="6" fill="#E05A5A"/></g>
+      <g class="bulb bulb-delay-2" style="color:#4FD18B"><line x1="275" y1="13" x2="275" y2="20" stroke="#557A69" stroke-width="2"/><circle cx="275" cy="25" r="6" fill="#4FD18B"/></g>
+      <g class="bulb bulb-delay-3" style="color:#F4D27A"><line x1="380" y1="19" x2="380" y2="26" stroke="#557A69" stroke-width="2"/><circle cx="380" cy="31" r="6" fill="#F4D27A"/></g>
+      <g class="bulb bulb-delay-4" style="color:#63B3ED"><line x1="485" y1="12" x2="485" y2="19" stroke="#557A69" stroke-width="2"/><circle cx="485" cy="24" r="6" fill="#63B3ED"/></g>
+      <g class="bulb" style="color:#E05A5A"><line x1="595" y1="21" x2="595" y2="28" stroke="#557A69" stroke-width="2"/><circle cx="595" cy="33" r="6" fill="#E05A5A"/></g>
+      <g class="bulb bulb-delay-2" style="color:#F4D27A"><line x1="720" y1="12" x2="720" y2="19" stroke="#557A69" stroke-width="2"/><circle cx="720" cy="24" r="6" fill="#F4D27A"/></g>
+      <g class="bulb bulb-delay-1" style="color:#4FD18B"><line x1="840" y1="21" x2="840" y2="28" stroke="#557A69" stroke-width="2"/><circle cx="840" cy="33" r="6" fill="#4FD18B"/></g>
+      <g class="bulb bulb-delay-3" style="color:#E05A5A"><line x1="960" y1="12" x2="960" y2="19" stroke="#557A69" stroke-width="2"/><circle cx="960" cy="24" r="6" fill="#E05A5A"/></g>
+      <g class="bulb bulb-delay-4" style="color:#F4D27A"><line x1="1080" y1="21" x2="1080" y2="28" stroke="#557A69" stroke-width="2"/><circle cx="1080" cy="33" r="6" fill="#F4D27A"/></g>
+      <g class="bulb" style="color:#63B3ED"><line x1="1200" y1="12" x2="1200" y2="19" stroke="#557A69" stroke-width="2"/><circle cx="1200" cy="24" r="6" fill="#63B3ED"/></g>
+      <g class="bulb bulb-delay-2" style="color:#4FD18B"><line x1="1320" y1="20" x2="1320" y2="27" stroke="#557A69" stroke-width="2"/><circle cx="1320" cy="32" r="6" fill="#4FD18B"/></g>
+    </svg>
+  </div>
+
+  <main id="app" class="app-container"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bestaetigungs-Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h2 id="modal-title" class="modal-title">Bestätigung</h2>
+      <p id="modal-message" class="modal-body"></p>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" class="btn btn-ghost" type="button">Abbrechen</button>
+        <button id="modal-confirm-btn" class="btn btn-danger" type="button">Ja, fortfahren</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+         0. SUPABASE KONFIGURATION (HIER DEINE DATEN EINTRAGEN!)
+         ========================================================= */
+      const SUPABASE_URL = "HIER_DEINE_SUPABASE_URL_EINFUEGEN";
+      const SUPABASE_ANON_KEY = "HIER_DEINEN_SUPABASE_ANON_KEY_EINFUEGEN";
+
+      const isConfigured =
+        SUPABASE_URL.startsWith("https://") &&
+        !SUPABASE_URL.includes("HIER_DEINE") &&
+        SUPABASE_ANON_KEY.length > 20 &&
+        !SUPABASE_ANON_KEY.includes("HIER_DEINEN");
+
+      const sb = (isConfigured && window.supabase)
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+      /* =========================================================
+         1. EXAKTE 15 FRAGEN & LOESUNGEN
+         ========================================================= */
+      const QUESTIONS = [
+        {
+          id: 1,
+          type: "mc",
+          motif: "star",
+          text: "Wie funktioniert ein Laser?",
+          options: [
+            { key: "A", text: "Ein besonders helles Glühlicht wird durch starke Sammellinsen auf einen einzigen Punkt gebündelt." },
+            { key: "B", text: "Ein aktives Medium wird mit Energie „gepumpt“, sodass durch stimulierte Emission identische, phasengleiche Lichtwellen entstehen, die sich zwischen Spiegeln verstärken." },
+            { key: "C", text: "Röntgenstrahlen werden in einem Magnetfeld beschleunigt und anschließend in sichtbares Licht umgewandelt." },
+            { key: "D", text: "Atomkerne werden gespalten und das freiwerdende Licht über ein Prisma in eine einzelne Farbe zerlegt." }
+          ],
+          correct: ["B"]
+        },
+        {
+          id: 2,
+          type: "mc",
+          motif: "ornament",
+          text: "Wie nennt man das physikalisch-chemische Phänomen, bei dem eine Substanz – etwa in handelsüblichen Knicklichtern – durch eine chemische Reaktion Licht emittiert?",
+          options: [
+            { key: "A", text: "Fluoreszenz" },
+            { key: "B", text: "Phosphoreszenz" },
+            { key: "C", text: "Chemolumineszenz (auch: Chemilumineszenz)" },
+            { key: "D", text: "Biolumineszenz" }
+          ],
+          correct: ["C"]
+        },
+        {
+          id: 3,
+          type: "mc",
+          motif: "candycane",
+          text: "Welches Hormon wird überwiegend im Magen gebildet und signalisiert dem Gehirn, dass es Zeit zum Essen ist – umgangssprachlich auch „Hungerhormon“ genannt?",
+          options: [
+            { key: "A", text: "Leptin" },
+            { key: "B", text: "Ghrelin" },
+            { key: "C", text: "Insulin" },
+            { key: "D", text: "Cortisol" }
+          ],
+          correct: ["B"]
+        },
+        {
+          id: 4,
+          type: "open",
+          motif: "santa",
+          text: "Welches Essen wurde durch die Weltausstellung 1904 in St. Louis weltberühmt?",
+          solution: "Hamburger (aber auch Zuckerwatte und Erdnussbutter)."
+        },
+        {
+          id: 5,
+          type: "open",
+          motif: "grinch",
+          text: "Warum schmeckt Orangensaft unmittelbar nach dem Zähneputzen so extrem bitter?",
+          solution: "Das in vielen Zahnpasten enthaltene schäumende Tensid Natriumlaurylsulfat (SLS) dämpft vorübergehend die Süßewahrnehmung auf der Zunge und lässt Bitterstoffe gleichzeitig stärker hervortreten. Dadurch dringt die Süße des Orangensafts kaum noch durch, während die bitteren Noten unangenehm überbetont werden."
+        },
+        {
+          id: 6,
+          type: "open",
+          motif: "reindeer",
+          text: "Bei welcher olympischen Sportart erreicht der Ball die höchste Geschwindigkeit aller Sportarten?",
+          solution: "Federball bzw. Badminton. Der offizielle Guinness-Wettkampfrekord liegt bei 426 km/h (Mads Pieler Kolding, 2017; 565 km/h von Satwiksairaj Rankireddy 2023 stammen aus einem Labortest)."
+        },
+        {
+          id: 7,
+          type: "mc",
+          motif: "star",
+          text: "Welche Sportart/Freizeitaktivität ist durch Star Wars entstanden?",
+          options: [
+            { key: "A", text: "Quadball (ehemals Quidditch)" },
+            { key: "B", text: "Lichtschwertkampf (sportliche Duelle mit LED-Lichtschwertern)" },
+            { key: "C", text: "Ultimate Frisbee" },
+            { key: "D", text: "Laser-Tag" }
+          ],
+          correct: ["B", "D"]
+        },
+        {
+          id: 8,
+          type: "open",
+          motif: "gifts",
+          text: "Welches Säugetier scheidet würfelförmigen Kot aus – und warum macht es das überhaupt?",
+          solution: "Der Wombat. Die Kanten entstehen nicht durch einen eckigen Ausgang, sondern im letzten Abschnitt des Dickdarms durch abwechselnd steifere und weichere Zonen der Darmwand in Kombination mit starkem Wasserentzug. Als evolutionärer Zweck gilt vor allem die Reviermarkierung, weil die Würfel von Steinen oder Baumstämmen nicht so leicht herunterrollen."
+        },
+        {
+          id: 9,
+          type: "open",
+          motif: "grinch",
+          text: "Welches Tier hielt John Quincy Adams (6. US-Präsident) einem Mythos nach monatelang in einem Badezimmer?",
+          solution: "Alligator."
+        },
+        {
+          id: 10,
+          type: "tf",
+          motif: "reindeer",
+          text: "Welches Land hat offiziell die meisten Zeitzonen?",
+          solution: "Frankreich (durch seine Überseegebiete 12 Standardzeitzonen – mit Sommerzeit auf Saint-Pierre und Miquelon bzw. inklusive des Antarktis-Anspruchs Terre Adélie sogar 13; Russland und die USA liegen dahinter mit je 11)."
+        },
+        {
+          id: 11,
+          type: "estimate_unit",
+          motif: "mistletoe",
+          text: "Wie viele E-Mails werden jeden Tag (schätzungsweise) verschickt?",
+          targetInBillions: 392.5,
+          solution: "392,5 Milliarden E-Mails pro Tag",
+          extraInfo: "Rund 392,5 Milliarden E-Mails pro Tag, wovon ca. 45 % Spam sind."
+        },
+        {
+          id: 12,
+          type: "open",
+          motif: "gifts",
+          text: "Was war 1989 bei der Firmenerweiterung der „Conti's Leiterplatten Service“ der wichtigste Fortschritt für die Firma?",
+          solution: "Es gab eine eigene Toilette."
+        },
+        {
+          id: 13,
+          type: "estimate_hours",
+          motif: "santa",
+          text: "Vor wie vielen Stunden wurde ich (Dario) geboren?",
+          targetHours: 294968,
+          solution: "294.968 Stunden",
+          extraInfo: "294.968 Stunden (Stichtag 24.12.26, 18 Uhr)."
+        },
+        {
+          id: 14,
+          type: "mc",
+          motif: "candycane",
+          text: "Wie groß war die größte jemals gebackene Pizza (in m²)?",
+          options: [
+            { key: "A", text: "ca. 13m²" },
+            { key: "B", text: "ca. 130m²" },
+            { key: "C", text: "ca. 1300m²" },
+            { key: "D", text: "Ist mir egal, ich bin so satt und kann nicht an essen denken" }
+          ],
+          correct: ["C"],
+          extraInfo: "1300m² (genau 1.296,72 m², Los Angeles 2023)."
+        },
+        {
+          id: 15,
+          type: "open",
+          motif: "mistletoe",
+          text: "In Katalonien wird an Weihnachten ein Baumstamm mit roter Mütze wochenlang unter einer Decke gepflegt und gefüttert – nur um ihn an Heiligabend mit Stöcken zu verprügeln. Warum?",
+          solution: "Damit er Süßigkeiten und Geschenke ausscheidet."
+        }
+      ];
+
+      const QUESTION_MAP = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+
+      /* =========================================================
+         2. INLINE-SVG WEIHNACHTSMOTIVE
+         ========================================================= */
+      function getMotifSVG(name) {
+        switch (name) {
+          case "santa":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="54" r="24" fill="#FBD3B6"/><path d="M26,46 C26,20 74,20 74,46 Z" fill="#C04242"/><rect x="22" y="42" width="56" height="10" rx="5" fill="#F8F5EE"/><circle cx="76" cy="24" r="7" fill="#F8F5EE"/><path d="M28,58 Q50,94 72,58 Q62,68 50,65 Q38,68 28,58 Z" fill="#F8F5EE"/><circle cx="42" cy="53" r="2.8" fill="#1A202C"/><circle cx="58" cy="53" r="2.8" fill="#1A202C"/><circle cx="50" cy="59" r="4.5" fill="#E05A5A"/><path d="M40,65 Q50,70 60,65" fill="none" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/></svg>`;
+          case "reindeer":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34,36 L24,14 M29,25 L20,23 M26,19 L34,15" stroke="#D4A373" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M66,36 L76,14 M71,25 L80,23 M74,19 L66,15" stroke="#D4A373" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="26" cy="42" rx="10" ry="6" transform="rotate(-20 26 42)" fill="#8D5B3E"/><ellipse cx="74" cy="42" rx="10" ry="6" transform="rotate(20 74 42)" fill="#8D5B3E"/><ellipse cx="50" cy="58" rx="24" ry="26" fill="#A46B49"/><ellipse cx="50" cy="68" rx="16" ry="13" fill="#D4A373"/><circle cx="40" cy="52" r="3.2" fill="#1A202C"/><circle cx="60" cy="52" r="3.2" fill="#1A202C"/><circle cx="50" cy="64" r="7" fill="#E53E3E"/><circle cx="48" cy="62" r="2" fill="#FEB2B2"/></svg>`;
+          case "grinch":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,18 C68,18 76,34 74,56 C72,76 62,86 50,86 C38,86 28,76 26,56 C24,34 32,18 50,18 Z" fill="#68A347"/><path d="M44,18 L50,8 L55,18" fill="#68A347"/><path d="M32,42 L46,48 M68,42 L54,48" stroke="#1E3A1E" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="40" cy="51" rx="5.5" ry="4" fill="#F6E05E"/><ellipse cx="60" cy="51" rx="5.5" ry="4" fill="#F6E05E"/><circle cx="40" cy="51" r="2" fill="#C04242"/><circle cx="60" cy="51" r="2" fill="#C04242"/><path d="M32,66 Q50,79 68,64" fill="none" stroke="#1E3A1E" stroke-width="3.5" stroke-linecap="round"/><path d="M30,30 C36,14 64,14 70,30 Z" fill="#C04242"/><rect x="27" y="27" width="46" height="7" rx="3.5" fill="#F8F5EE"/></svg>`;
+          case "candycane":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-18 50 50)"><path d="M42,84 L42,34 A14,14 0 0,1 70,34 L70,40" fill="none" stroke="#F8F5EE" stroke-width="14" stroke-linecap="round"/><path d="M42,84 L42,34 A14,14 0 0,1 70,34 L70,40" fill="none" stroke="#C04242" stroke-width="14" stroke-dasharray="9 11" stroke-linecap="butt"/></g><circle cx="52" cy="54" r="5" fill="#38A169"/><path d="M52,54 L38,48 L42,62 Z" fill="#38A169"/><path d="M52,54 L66,48 L62,62 Z" fill="#38A169"/></svg>`;
+          case "mistletoe":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,18 L50,48" stroke="#8D5B3E" stroke-width="4" stroke-linecap="round"/><ellipse cx="32" cy="54" rx="18" ry="9" transform="rotate(-25 32 54)" fill="#2F855A"/><ellipse cx="68" cy="54" rx="18" ry="9" transform="rotate(25 68 54)" fill="#2F855A"/><ellipse cx="40" cy="70" rx="16" ry="8" transform="rotate(-55 40 70)" fill="#38A169"/><ellipse cx="60" cy="70" rx="16" ry="8" transform="rotate(55 60 70)" fill="#38A169"/><path d="M50,24 L36,16 L40,28 Z M50,24 L64,16 L60,28 Z" fill="#C04242"/><circle cx="50" cy="24" r="4.5" fill="#E53E3E"/><circle cx="44" cy="56" r="5" fill="#F8F5EE"/><circle cx="56" cy="56" r="5" fill="#F8F5EE"/><circle cx="50" cy="64" r="5" fill="#F8F5EE"/></svg>`;
+          case "gifts":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="20" y="42" width="60" height="44" rx="6" fill="#C04242"/><rect x="16" y="34" width="68" height="12" rx="4" fill="#D45050"/><rect x="44" y="34" width="12" height="52" fill="#E5B95C"/><rect x="20" y="58" width="60" height="10" fill="#E5B95C"/><path d="M50,34 C34,18 26,30 44,34 Z" fill="#F4D27A"/><path d="M50,34 C66,18 74,30 56,34 Z" fill="#F4D27A"/><circle cx="50" cy="34" r="5" fill="#E5B95C"/></svg>`;
+          case "ornament":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="43" y="16" width="14" height="10" rx="2" fill="#E5B95C"/><circle cx="50" cy="13" r="4" fill="none" stroke="#E5B95C" stroke-width="2.5"/><circle cx="50" cy="56" r="31" fill="#C04242"/><path d="M22,50 Q50,64 78,50" fill="none" stroke="#E5B95C" stroke-width="4"/><path d="M22,64 Q50,78 78,64" fill="none" stroke="#F8F5EE" stroke-width="3" stroke-dasharray="5 5"/><circle cx="38" cy="40" r="6" fill="rgba(255,255,255,0.28)"/></svg>`;
+          case "trophy":
+            return `<svg viewBox="0 0 100 100" aria-hidden="true" width="80" height="80"><path d="M28,22 H72 V42 C72,58 62,68 50,68 C38,68 28,58 28,42 Z" fill="#E5B95C"/><path d="M28,28 H16 C16,44 22,50 30,50" fill="none" stroke="#F4D27A" stroke-width="5" stroke-linecap="round"/><path d="M72,28 H84 C84,44 78,50 70,50" fill="none" stroke="#F4D27A" stroke-width="5" stroke-linecap="round"/><rect x="44" y="68" width="12" height="14" fill="#C99738"/><rect x="32" y="80" width="36" height="8" rx="3" fill="#E5B95C"/><polygon points="50,30 53,39 62,39 55,44 58,53 50,48 42,53 45,44 38,39 47,39" fill="#FFF7D6"/></svg>`;
+          case "star":
+          default:
+            return `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,12 60,38 88,38 65,54 74,82 50,66 26,82 35,54 12,38 40,38" fill="#E5B95C" stroke="#FFF0B3" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="50" r="8" fill="#FFF7D6"/></svg>`;
+        }
+      }
+
+      /* =========================================================
+         3. HILFSFUNKTIONEN
+         ========================================================= */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatPointsDE(val) {
+        const rounded = Math.round((Number(val) || 0) * 100) / 100;
+        return rounded.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+      }
+
+      function formatPointsFixed1DE(val) {
+        const rounded = Math.round((Number(val) || 0) * 10) / 10;
+        return rounded.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      }
+
+      function formatNumberDE(val, maxFrac = 2) {
+        return Number(val).toLocaleString("de-DE", { maximumFractionDigits: maxFrac });
+      }
+
+      function parseGermanNumber(raw) {
+        if (typeof raw !== "string") return null;
+        let s = raw.trim().replace(/\s+/g, "");
+        if (!s) return null;
+        if (!/^\d+([.,]\d+)*$/.test(s)) return null;
+
+        if (s.includes(",") && s.includes(".")) {
+          s = s.replace(/\./g, "").replace(",", ".");
+        } else if (s.includes(",")) {
+          if ((s.match(/,/g) || []).length > 1) return null;
+          s = s.replace(",", ".");
+        } else if (s.includes(".")) {
+          const parts = s.split(".");
+          if (parts.length > 2) {
+            s = s.replace(/\./g, "");
+          } else if (parts[1].length === 3 && parts[0].length >= 1) {
+            s = parts[0] + parts[1];
+          }
+        }
+        const num = Number(s);
+        return Number.isFinite(num) && num >= 0 ? num : null;
+      }
+
+      function fisherYatesShuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function generateRoomCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let out = "";
+        for (let i = 0; i < 6; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      function getTypeLabel(type) {
+        switch (type) {
+          case "mc": return "Mehrfachauswahl";
+          case "open": return "Offene Frage";
+          case "tf": return "Richtig / Falsch";
+          case "estimate_unit":
+          case "estimate_hours": return "Schätzfrage";
+          default: return "Frage";
+        }
+      }
+
+      function getOrCreateDeviceId() {
+        const key = "contag_quiz_device_id";
+        let id = localStorage.getItem(key);
+        if (!id) {
+          id = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : "dev-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem(key, id);
+        }
+        return id;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      /* =========================================================
+         4. GLOBALER APP-STATE (LOCAL + SUPABASE SYNC)
+         ========================================================= */
+      const SESSION_KEY = "contag_quiz_session_v2";
+      const SNOW_KEY = "contag_quiz_snow_v2";
+
+      const appState = {
+        deviceId: getOrCreateDeviceId(),
+        snowEnabled: localStorage.getItem(SNOW_KEY) !== "false",
+        screen: "home", // "home" | "join_pick" | "host" | "team"
+        role: null, // "host" | "team"
+        roomCode: null,
+        myTeamId: null,
+
+        // Live-Daten aus Supabase
+        room: null,
+        teams: [],
+        answers: [], // Array aus quiz_answers
+
+        // UI-Hilfsstatus
+        connected: false,
+        errorMsg: "",
+        joinCodeInput: "",
+        joinTeamNameInput: "",
+        hostManualEditTeamId: null, // Fuer Offline-Fallback beim Host
+        hostManualDraft: { selected: [], raw: "", unit: null },
+
+        // Lokaler Eingabe-Entwurf fuers Team-Handy (verhindert Cursor-Verlust bei Realtime-Sync)
+        teamDraftQuestionKey: null, // `${questionId}:${phase}`
+        teamEditingLocked: false,
+        teamDraft: { selected: [], raw: "", unit: null, openNote: "" },
+
+        // Animations-Tracking (damit Spannungs-Zaehler nur 1x pro Finished-Eintritt laeuft)
+        lastRenderedPhase: null,
+        lastRenderedQuestionIndex: null,
+        resultsAnimatedForRoom: null,
+        resultsFinishedStatic: false
+      };
+
+      let realtimeChannel = null;
+      let pollIntervalId = null;
+      let resultsAnimFrameId = null;
+      let refreshInFlight = false;
+
+      function saveSession() {
+        try {
+          if (appState.role && appState.roomCode) {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({
+              role: appState.role,
+              roomCode: appState.roomCode,
+              myTeamId: appState.myTeamId || null
+            }));
+          } else {
+            localStorage.removeItem(SESSION_KEY);
+          }
+        } catch (e) {}
+      }
+
+      function loadSavedSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function clearSession() {
+        unsubscribeRealtime();
+        appState.role = null;
+        appState.roomCode = null;
+        appState.myTeamId = null;
+        appState.room = null;
+        appState.teams = [];
+        appState.answers = [];
+        appState.screen = "home";
+        appState.errorMsg = "";
+        appState.resultsAnimatedForRoom = null;
+        appState.resultsFinishedStatic = false;
+        saveSession();
+        // URL-Parameter bereinigen
+        if (window.history && window.history.replaceState) {
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+        render();
+      }
+
+      /* =========================================================
+         5. PUNKTELOGIK (EXAKT WIE VEREINBART)
+         ========================================================= */
+      function getAnswerRecord(qId, teamId) {
+        return appState.answers.find(a => Number(a.question_id) === Number(qId) && a.team_id === teamId) || null;
+      }
+
+      function computeEstimateDetails(q, qId) {
+        const results = {};
+        let minDiff = Infinity;
+
+        appState.teams.forEach(team => {
+          const rec = getAnswerRecord(qId, team.id);
+          if (!rec || !rec.submitted) {
+            results[team.id] = { valid: false, diff: Infinity, points: 0 };
+            return;
+          }
+          const num = parseGermanNumber(rec.estimate_raw || "");
+          if (q.type === "estimate_unit") {
+            const unit = rec.estimate_unit;
+            if (num === null || !unit) {
+              results[team.id] = { valid: false, diff: Infinity, points: 0 };
+              return;
+            }
+            const factor = unit === "Millionen" ? 0.001 : unit === "Milliarden" ? 1 : 1000;
+            const inBillions = num * factor;
+            const diff = Math.abs(inBillions - q.targetInBillions);
+            results[team.id] = { valid: true, rawNum: num, unit, inBillions, diff, points: 0, isWinner: false };
+            if (diff < minDiff) minDiff = diff;
+          } else {
+            if (num === null) {
+              results[team.id] = { valid: false, diff: Infinity, points: 0 };
+              return;
+            }
+            const diff = Math.abs(num - q.targetHours);
+            results[team.id] = { valid: true, rawNum: num, diff, points: 0, isWinner: false };
+            if (diff < minDiff) minDiff = diff;
+          }
+        });
+
+        if (Number.isFinite(minDiff)) {
+          appState.teams.forEach(team => {
+            const r = results[team.id];
+            if (r && r.valid && Math.abs(r.diff - minDiff) <= 1e-9) {
+              r.points = 1;
+              r.isWinner = true;
+            }
+          });
+        }
+        return results;
+      }
+
+      function isQuestionScoredAtCurrentState(qIndex) {
+        if (!appState.room) return false;
+        const p = appState.room.phase;
+        if (p === "waiting_results" || p === "finished") return true;
+        if (p === "lobby") return false;
+        if (qIndex < appState.room.current_index) return true;
+        if (qIndex === appState.room.current_index && p === "revealed") return true;
+        return false;
+      }
+
+      function getTeamQuestionScore(qId, teamId, ignorePhaseCheck = false) {
+        const q = QUESTION_MAP[qId];
+        if (!q || !appState.room) return 0;
+
+        if (!ignorePhaseCheck) {
+          const order = appState.room.question_order || [];
+          const qIndex = order.indexOf(qId);
+          if (qIndex < 0 || !isQuestionScoredAtCurrentState(qIndex)) return 0;
+        }
+
+        const rec = getAnswerRecord(qId, teamId);
+        if (q.type === "mc") {
+          if (!rec || !rec.submitted) return 0;
+          const selected = Array.isArray(rec.selected) ? rec.selected : [];
+          let score = 0;
+          const isMulti = selected.length > 1;
+          selected.forEach(opt => {
+            if (q.correct.includes(opt)) score += 1;
+            else if (isMulti) score -= 0.5;
+          });
+          return Math.max(0, score);
+        }
+
+        if (q.type === "open" || q.type === "tf") {
+          if (!rec || rec.manual_score === null || rec.manual_score === undefined) return 0;
+          return Number(rec.manual_score) || 0;
+        }
+
+        if (q.type === "estimate_unit" || q.type === "estimate_hours") {
+          const details = computeEstimateDetails(q, qId);
+          return details[teamId] ? details[teamId].points : 0;
+        }
+
+        return 0;
+      }
+
+      function getTeamTotalScore(teamId) {
+        if (!appState.room) return 0;
+        const order = appState.room.question_order || [];
+        let sum = 0;
+        order.forEach((qId, idx) => {
+          if (isQuestionScoredAtCurrentState(idx)) {
+            sum += getTeamQuestionScore(qId, teamId, true);
+          }
+        });
+        return Math.round(sum * 100) / 100;
+      }
+
+      /* =========================================================
+         6. SUPABASE DATENBANK-AKTIONEN & REALTIME
+         ========================================================= */
+      async function refreshRoomState(silent = false) {
+        if (!sb || !appState.roomCode || refreshInFlight) return;
+        refreshInFlight = true;
+        try {
+          const [roomRes, teamsRes, ansRes] = await Promise.all([
+            sb.from("quiz_rooms").select("*").eq("code", appState.roomCode).maybeSingle(),
+            sb.from("quiz_teams").select("*").eq("room_code", appState.roomCode).order("created_at", { ascending: true }),
+            sb.from("quiz_answers").select("*").eq("room_code", appState.roomCode)
+          ]);
+
+          if (roomRes.error) throw roomRes.error;
+          if (!roomRes.data) {
+            if (!silent) showToast("Raum existiert nicht mehr.");
+            clearSession();
+            return;
+          }
+
+          const prevPhase = appState.room ? appState.room.phase : null;
+          const prevIdx = appState.room ? appState.room.current_index : null;
+
+          appState.room = roomRes.data;
+          appState.teams = teamsRes.data || [];
+          appState.answers = ansRes.data || [];
+          appState.connected = true;
+
+          // Auto-Scroll nach oben bei Phasenwechsel auf "revealed" oder Fragenwechsel
+          const phaseChanged = prevPhase !== null && prevPhase !== appState.room.phase;
+          const idxChanged = prevIdx !== null && prevIdx !== appState.room.current_index;
+
+          if (appState.room.phase !== "finished") {
+            appState.resultsAnimatedForRoom = null;
+            appState.resultsFinishedStatic = false;
+          }
+
+          // Fokus-Schutz auf Team-Handy: Nicht neu rendern, wenn User gerade in ein Input tippt und Frage/Phase unveraendert ist
+          const activeTag = document.activeElement ? document.activeElement.tagName : "";
+          const isTypingInTeam =
+            appState.screen === "team" &&
+            !phaseChanged &&
+            !idxChanged &&
+            (activeTag === "INPUT" || activeTag === "TEXTAREA");
+
+          if (!isTypingInTeam) {
+            render();
+            if (phaseChanged && appState.room.phase === "revealed") {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            } else if (idxChanged) {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }
+        } catch (err) {
+          appState.connected = false;
+          if (!silent) console.error("Refresh Fehler:", err);
+        } finally {
+          refreshInFlight = false;
+        }
+      }
+
+      function subscribeRealtime(roomCode) {
+        unsubscribeRealtime();
+        if (!sb || !roomCode) return;
+
+        realtimeChannel = sb
+          .channel("quiz_room_" + roomCode)
+          .on("postgres_changes", { event: "*", schema: "public", table: "quiz_rooms", filter: `code=eq.${roomCode}` }, () => {
+            refreshRoomState(true);
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "quiz_teams", filter: `room_code=eq.${roomCode}` }, () => {
+            refreshRoomState(true);
+          })
+          .on("postgres_changes", { event: "*", schema: "public", table: "quiz_answers", filter: `room_code=eq.${roomCode}` }, () => {
+            refreshRoomState(true);
+          })
+          .subscribe((status) => {
+            appState.connected = status === "SUBSCRIBED";
+            updateConnectionBadge();
+          });
+
+        // Sicherheits-Polling alle 4,5 Sekunden fuer Handys mit unzuverlaessigem WebSocket
+        pollIntervalId = setInterval(() => {
+          if (document.visibilityState === "visible" && appState.roomCode) {
+            refreshRoomState(true);
+          }
+        }, 4500);
+      }
+
+      function unsubscribeRealtime() {
+        if (realtimeChannel && sb) {
+          sb.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        if (pollIntervalId) {
+          clearInterval(pollIntervalId);
+          pollIntervalId = null;
+        }
+      }
+
+      function updateConnectionBadge() {
+        const el = document.getElementById("live-connection-badge");
+        if (!el) return;
+        el.className = "live-dot" + (appState.connected ? "" : " is-offline");
+        el.innerHTML = `<span class="dot-circle"></span>${appState.connected ? "Live" : "Verbinde…"}`;
+      }
+
+      // Wake-Lock / Reconnect beim Aufwecken des Handys
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && appState.roomCode && sb) {
+          refreshRoomState(true);
+          subscribeRealtime(appState.roomCode);
+        }
+      });
+      window.addEventListener("online", () => {
+        if (appState.roomCode && sb) {
+          refreshRoomState(true);
+          subscribeRealtime(appState.roomCode);
+        }
+      });
+
+      // Host: Neuen Raum erstellen
+      async function createHostRoom() {
+        if (!sb) return;
+        appState.errorMsg = "";
+        const code = generateRoomCode();
+        const order = fisherYatesShuffle(QUESTIONS.map(q => q.id));
+
+        const { error } = await sb.from("quiz_rooms").insert({
+          code,
+          phase: "lobby",
+          current_index: 0,
+          question_order: order
+        });
+
+        if (error) {
+          appState.errorMsg = "Raum konnte nicht erstellt werden: " + error.message;
+          render();
+          return;
+        }
+
+        appState.role = "host";
+        appState.roomCode = code;
+        appState.myTeamId = null;
+        appState.screen = "host";
+        saveSession();
+        await refreshRoomState();
+        subscribeRealtime(code);
+      }
+
+      // Team: Raum suchen
+      async function lookupRoomForJoin(rawCode) {
+        if (!sb) return;
+        const code = (rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        appState.joinCodeInput = code;
+        appState.errorMsg = "";
+
+        if (code.length < 4) {
+          appState.errorMsg = "Bitte gib den gültigen Raum-Code vom Spielleiter ein.";
+          render();
+          return;
+        }
+
+        const { data: roomData, error } = await sb.from("quiz_rooms").select("*").eq("code", code).maybeSingle();
+        if (error) {
+          appState.errorMsg = "Verbindungsfehler: " + error.message;
+          render();
+          return;
+        }
+        if (!roomData) {
+          appState.errorMsg = `Kein Raum mit dem Code „${code}“ gefunden.`;
+          render();
+          return;
+        }
+
+        const { data: teamsData } = await sb
+          .from("quiz_teams")
+          .select("*")
+          .eq("room_code", code)
+          .order("created_at", { ascending: true });
+
+        appState.roomCode = code;
+        appState.room = roomData;
+        appState.teams = teamsData || [];
+
+        // Pruefen, ob dieses Geraet bereits einen aktiven Slot im Raum hat -> direkt rein!
+        const existingMine = appState.teams.find(t => t.device_id === appState.deviceId);
+        if (existingMine) {
+          appState.role = "team";
+          appState.myTeamId = existingMine.id;
+          appState.screen = "team";
+          saveSession();
+          await refreshRoomState();
+          subscribeRealtime(code);
+          return;
+        }
+
+        appState.screen = "join_pick";
+        render();
+      }
+
+      // Team: Neues Team selbst erstellen
+      async function createAndJoinTeam(rawName) {
+        if (!sb || !appState.roomCode) return;
+        const name = (rawName || "").trim();
+        appState.joinTeamNameInput = name;
+        appState.errorMsg = "";
+
+        if (name.length < 2) {
+          appState.errorMsg = "Bitte gebt einen Teamnamen mit mindestens 2 Zeichen ein.";
+          render();
+          return;
+        }
+
+        const normalized = name.toLowerCase();
+        const { data, error } = await sb
+          .from("quiz_teams")
+          .insert({
+            room_code: appState.roomCode,
+            name,
+            name_normalized: normalized,
+            device_id: appState.deviceId
+          })
+          .select()
+          .single();
+
+        if (error) {
+          if (error.code === "23505") {
+            appState.errorMsg = `Der Teamname „${name}“ ist in diesem Raum bereits vergeben. Bitte wählt einen anderen Namen (oder übernehmt unten einen freien Slot).`;
+          } else {
+            appState.errorMsg = "Team konnte nicht erstellt werden: " + error.message;
+          }
+          render();
+          return;
+        }
+
+        appState.role = "team";
+        appState.myTeamId = data.id;
+        appState.screen = "team";
+        saveSession();
+        await refreshRoomState();
+        subscribeRealtime(appState.roomCode);
+      }
+
+      // Team: Freigegebenen Slot uebernehmen (Idee 1!)
+      async function claimFreeTeamSlot(teamId) {
+        if (!sb || !appState.roomCode) return;
+        appState.errorMsg = "";
+
+        const { data, error } = await sb
+          .from("quiz_teams")
+          .update({ device_id: appState.deviceId })
+          .eq("id", teamId)
+          .is("device_id", null)
+          .select()
+          .maybeSingle();
+
+        if (error || !data) {
+          appState.errorMsg = "Dieser Team-Slot wurde gerade schon von einem anderen Gerät übernommen.";
+          await lookupRoomForJoin(appState.roomCode);
+          return;
+        }
+
+        appState.role = "team";
+        appState.myTeamId = data.id;
+        appState.screen = "team";
+        saveSession();
+        await refreshRoomState();
+        subscribeRealtime(appState.roomCode);
+        showToast(`Slot „${data.name}“ übernommen!`);
+      }
+
+      // Host: Slot freigeben (Idee 1!)
+      async function releaseTeamSlot(teamId, teamName) {
+        if (!sb) return;
+        const { error } = await sb
+          .from("quiz_teams")
+          .update({ device_id: null })
+          .eq("id", teamId);
+        if (error) {
+          showToast("Fehler beim Freigeben: " + error.message);
+          return;
+        }
+        showToast(`Slot für „${teamName}“ freigegeben – neues Handy kann jetzt übernehmen.`);
+        await refreshRoomState(true);
+      }
+
+      // Host: Team loeschen (in Lobby)
+      async function deleteTeam(teamId) {
+        if (!sb) return;
+        await sb.from("quiz_teams").delete().eq("id", teamId);
+        await refreshRoomState(true);
+      }
+
+      // Host: Raum-Phase / Frage aktualisieren
+      async function updateRoom(patch) {
+        if (!sb || !appState.roomCode) return;
+        const { error } = await sb
+          .from("quiz_rooms")
+          .update({ ...patch, updated_at: new Date().toISOString() })
+          .eq("code", appState.roomCode);
+        if (error) {
+          showToast("Fehler beim Aktualisieren: " + error.message);
+          return;
+        }
+        await refreshRoomState(true);
+        if (patch.phase === "revealed" || patch.current_index !== undefined) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      // Team (oder Host-Fallback): Antwort speichern / einloggen
+      async function upsertAnswer(qId, teamId, payload) {
+        if (!sb || !appState.roomCode) return false;
+        const existing = getAnswerRecord(qId, teamId);
+        const row = {
+          room_code: appState.roomCode,
+          question_id: qId,
+          team_id: teamId,
+          submitted: payload.submitted !== undefined ? payload.submitted : (existing ? existing.submitted : false),
+          selected: payload.selected !== undefined ? payload.selected : (existing ? existing.selected : []),
+          estimate_raw: payload.estimate_raw !== undefined ? payload.estimate_raw : (existing ? existing.estimate_raw : ""),
+          estimate_unit: payload.estimate_unit !== undefined ? payload.estimate_unit : (existing ? existing.estimate_unit : null),
+          open_note: payload.open_note !== undefined ? payload.open_note : (existing ? existing.open_note : ""),
+          manual_score: payload.manual_score !== undefined ? payload.manual_score : (existing ? existing.manual_score : null),
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await sb
+          .from("quiz_answers")
+          .upsert(row, { onConflict: "room_code,question_id,team_id" });
+
+        if (error) {
+          showToast("Speicherfehler: " + error.message);
+          return false;
+        }
+        await refreshRoomState(true);
+        return true;
+      }
+
+      /* =========================================================
+         7. MODAL-STEUERUNG
+         ========================================================= */
+      const modalEl = document.getElementById("confirm-modal");
+      const modalTitleEl = document.getElementById("modal-title");
+      const modalMsgEl = document.getElementById("modal-message");
+      const modalCancelBtn = document.getElementById("modal-cancel-btn");
+      const modalConfirmBtn = document.getElementById("modal-confirm-btn");
+      let modalConfirmCallback = null;
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        modalTitleEl.textContent = title;
+        modalMsgEl.textContent = message;
+        modalConfirmBtn.textContent = confirmLabel || "Bestätigen";
+        modalConfirmCallback = onConfirm;
+        modalEl.classList.remove("hidden");
+      }
+
+      function closeConfirmModal() {
+        modalEl.classList.add("hidden");
+        modalConfirmCallback = null;
+      }
+
+      modalCancelBtn.addEventListener("click", closeConfirmModal);
+      modalConfirmBtn.addEventListener("click", () => {
+        const cb = modalConfirmCallback;
+        closeConfirmModal();
+        if (typeof cb === "function") cb();
+      });
+      modalEl.addEventListener("click", (e) => {
+        if (e.target === modalEl) closeConfirmModal();
+      });
+
+      function copyJoinLink(code) {
+        const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => showToast("Beitritts-Link kopiert!"));
+        } else {
+          showToast(`Code: ${code}`);
+        }
+      }
+
+      /* =========================================================
+         8. RENDER: STARTBILDSCHIRM (MODUS-SCHALTER)
+         ========================================================= */
+      function renderHome() {
+        const app = document.getElementById("app");
+        const saved = loadSavedSession();
+
+        const configWarning = !isConfigured ? `
+          <div class="info-banner">
+            <strong>⚙️ Einmalige Einrichtung nötig:</strong> Trage oben im Code von <code>index.html</code> noch deine
+            <code>SUPABASE_URL</code> und deinen <code>SUPABASE_ANON_KEY</code> ein, damit Spielleiter und Teams live verbunden sind.
+          </div>
+        ` : "";
+
+        const resumeCard = (saved && saved.roomCode && isConfigured) ? `
+          <div class="card" style="padding:1.1rem 1.35rem;margin-bottom:1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
+            <div>
+              <div style="font-size:0.85rem;color:var(--gold);font-weight:800;text-transform:uppercase;">Aktive Sitzung gefunden</div>
+              <div style="font-weight:800;font-size:1.08rem;">
+                Raum <span style="color:var(--gold-bright);letter-spacing:0.1em;">${escapeHtml(saved.roomCode)}</span>
+                (${saved.role === "host" ? "Spielleiter" : "Team"})
+              </div>
+            </div>
+            <div style="display:flex;gap:0.6rem;">
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-discard-session">Verwerfen</button>
+              <button type="button" class="btn btn-sm btn-gold" id="btn-resume-session">Wieder eintreten →</button>
+            </div>
+          </div>
+        ` : "";
+
+        app.innerHTML = `
+          <div class="setup-wrapper">
+            <div class="setup-topbar">
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-snow">
+                ${appState.snowEnabled ? "❄️ Schnee: An" : "❄️ Schnee: Aus"}
+              </button>
+            </div>
+
+            <div class="setup-hero">
+              <div class="setup-hero-icons">
+                <div style="width:60px;height:60px;">${getMotifSVG("santa")}</div>
+                <div style="width:66px;height:66px;">${getMotifSVG("star")}</div>
+                <div style="width:60px;height:60px;">${getMotifSVG("reindeer")}</div>
+              </div>
+              <h1 class="setup-title">Das große Contag Weihnachts-Quiz</h1>
+              <p class="setup-subtitle">15 weihnachtliche Fragen · Live auf dem Handy mitspielen</p>
+            </div>
+
+            ${configWarning}
+            ${resumeCard}
+
+            <div class="mode-switch-grid">
+              <!-- TEAM-MODUS (HANDY) -->
+              <section class="card mode-card">
+                <div style="display:flex;flex-direction:column;gap:0.65rem;">
+                  <div style="font-size:2.2rem;">📱</div>
+                  <h2>Als Team mitspielen</h2>
+                  <p>Gib den 6-stelligen Raum-Code vom Spielleiter ein und erstelle euer Team.</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                  <input
+                    type="text"
+                    id="input-join-code"
+                    class="text-input code-input"
+                    value="${escapeHtml(appState.joinCodeInput)}"
+                    placeholder="RAUM-CODE"
+                    maxlength="8"
+                    autocomplete="off"
+                    ${!isConfigured ? "disabled" : ""}
+                  />
+                  <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-lookup-room" ${!isConfigured ? "disabled" : ""}>
+                    Raum beitreten →
+                  </button>
+                </div>
+              </section>
+
+              <!-- SPIELLEITER-MODUS (LAPTOP) -->
+              <section class="card mode-card">
+                <div style="display:flex;flex-direction:column;gap:0.65rem;">
+                  <div style="font-size:2.2rem;">🎅</div>
+                  <h2>Ich bin Spielleiter</h2>
+                  <p>Erstelle einen neuen Quiz-Raum am Laptop, steuere alle 15 Fragen und sieh live alle Punkte.</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                  <button type="button" class="btn btn-green btn-lg btn-full" id="btn-create-room" ${!isConfigured ? "disabled" : ""}>
+                    Neuen Quiz-Raum erstellen 🎄
+                  </button>
+                  <div style="font-size:0.85rem;color:var(--text-muted);">
+                    Fragen werden beim Erstellen automatisch zufällig gemischt.
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            ${appState.errorMsg ? `<div class="error-banner">${escapeHtml(appState.errorMsg)}</div>` : ""}
+          </div>
+        `;
+
+        document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+
+        const codeInput = document.getElementById("input-join-code");
+        if (codeInput) {
+          codeInput.addEventListener("input", (e) => {
+            appState.joinCodeInput = e.target.value.toUpperCase();
+          });
+          codeInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") lookupRoomForJoin(codeInput.value);
+          });
+        }
+
+        const lookupBtn = document.getElementById("btn-lookup-room");
+        if (lookupBtn) {
+          lookupBtn.addEventListener("click", () => lookupRoomForJoin(codeInput.value));
+        }
+
+        const createBtn = document.getElementById("btn-create-room");
+        if (createBtn) {
+          createBtn.addEventListener("click", () => {
+            createBtn.disabled = true;
+            createBtn.textContent = "Erstelle Raum…";
+            createHostRoom();
+          });
+        }
+
+        const resumeBtn = document.getElementById("btn-resume-session");
+        if (resumeBtn && saved) {
+          resumeBtn.addEventListener("click", async () => {
+            appState.role = saved.role;
+            appState.roomCode = saved.roomCode;
+            appState.myTeamId = saved.myTeamId || null;
+            appState.screen = saved.role === "host" ? "host" : "team";
+            await refreshRoomState();
+            if (appState.room) subscribeRealtime(saved.roomCode);
+          });
+        }
+
+        const discardBtn = document.getElementById("btn-discard-session");
+        if (discardBtn) {
+          discardBtn.addEventListener("click", () => {
+            localStorage.removeItem(SESSION_KEY);
+            renderHome();
+          });
+        }
+      }
+
+      /* =========================================================
+         9. RENDER: TEAM-NAME ERSTELLEN ODER FREIEN SLOT UEBERNEHMEN
+         ========================================================= */
+      function renderJoinPick() {
+        const app = document.getElementById("app");
+        const freeSlots = appState.teams.filter(t => !t.device_id);
+        const takenSlots = appState.teams.filter(t => Boolean(t.device_id));
+
+        app.innerHTML = `
+          <div class="mobile-narrow">
+            <header class="card quiz-header">
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-back-home">← Zurück</button>
+              <span class="room-code-pill">Raum ${escapeHtml(appState.roomCode)}</span>
+            </header>
+
+            <section class="card" style="padding:1.5rem;">
+              <h2 style="margin:0 0 0.4rem;color:var(--gold-bright);">Neues Team erstellen</h2>
+              <p style="margin:0 0 1rem;color:var(--text-muted);font-size:0.95rem;">
+                Ein Gerät pro Team. Gebt euren Teamnamen ein und startet direkt ins Quiz!
+              </p>
+
+              <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                <input
+                  type="text"
+                  id="input-team-name"
+                  class="text-input"
+                  value="${escapeHtml(appState.joinTeamNameInput)}"
+                  placeholder="Euer Teamname (z. B. Rentier-Rocker)"
+                  maxlength="32"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-join-create">
+                  Team erstellen & beitreten 🎄
+                </button>
+              </div>
+
+              ${appState.errorMsg ? `<div class="error-banner">${escapeHtml(appState.errorMsg)}</div>` : ""}
+            </section>
+
+            ${freeSlots.length > 0 ? `
+              <section class="card" style="padding:1.35rem;margin-top:1.1rem;border-color:var(--gold);">
+                <h3 style="margin:0 0 0.4rem;color:var(--gold-bright);">🔓 Freigegebenen Team-Slot übernehmen</h3>
+                <p style="margin:0 0 0.9rem;color:var(--text-muted);font-size:0.9rem;">
+                  Der Spielleiter hat folgende Teams für ein neues Gerät freigegeben:
+                </p>
+                <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                  ${freeSlots.map(t => `
+                    <button type="button" class="btn btn-green btn-full" data-claim-team="${t.id}">
+                      Slot „${escapeHtml(t.name)}“ übernehmen
+                    </button>
+                  `).join("")}
+                </div>
+              </section>
+            ` : ""}
+
+            ${takenSlots.length > 0 ? `
+              <section class="card" style="padding:1.15rem 1.35rem;margin-top:1.1rem;">
+                <div style="font-size:0.88rem;font-weight:800;color:var(--text-muted);margin-bottom:0.5rem;">
+                  Bereits im Raum (${takenSlots.length}):
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                  ${takenSlots.map(t => `
+                    <span class="type-badge" style="background:rgba(15,36,29,0.75);color:var(--text-main);">
+                      📱 ${escapeHtml(t.name)}
+                    </span>
+                  `).join("")}
+                </div>
+              </section>
+            ` : ""}
+          </div>
+        `;
+
+        document.getElementById("btn-back-home").addEventListener("click", () => {
+          appState.screen = "home";
+          appState.errorMsg = "";
+          render();
+        });
+
+        const nameInput = document.getElementById("input-team-name");
+        const joinBtn = document.getElementById("btn-join-create");
+        if (nameInput) {
+          nameInput.focus();
+          nameInput.addEventListener("input", (e) => {
+            appState.joinTeamNameInput = e.target.value;
+          });
+          nameInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") createAndJoinTeam(nameInput.value);
+          });
+        }
+        if (joinBtn) {
+          joinBtn.addEventListener("click", () => createAndJoinTeam(nameInput.value));
+        }
+
+        document.querySelectorAll("[data-claim-team]").forEach(btn => {
+          btn.addEventListener("click", () => claimFreeTeamSlot(btn.dataset.claimTeam));
+        });
+      }
+
+      /* =========================================================
+         10. RENDER: SPIELLEITER-ANSICHT (LAPTOP, QUERFORMAT)
+         ========================================================= */
+      function renderHost() {
+        const room = appState.room;
+        if (!room) return;
+
+        if (room.phase === "lobby") {
+          renderHostLobby();
+        } else if (room.phase === "question" || room.phase === "revealed") {
+          renderHostQuestion();
+        } else if (room.phase === "waiting_results") {
+          renderHostWaitingResults();
+        } else if (room.phase === "finished") {
+          renderSharedFinished(true);
+        }
+      }
+
+      function renderHostScoreboardHtml() {
+        if (appState.teams.length === 0) return "";
+        const ranked = appState.teams
+          .map(t => ({ name: t.name, total: getTeamTotalScore(t.id) }))
+          .sort((a, b) => b.total - a.total);
+
+        return `
+          <div class="host-scoreboard-bar">
+            <span class="host-sb-label">Live-Stand (nur Laptop):</span>
+            ${ranked.map((t, i) => `
+              <span class="host-sb-chip">
+                ${i + 1}. ${escapeHtml(t.name)}: <strong>${formatPointsDE(t.total)} Pkt</strong>
+              </span>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      function renderHostLobby() {
+        const app = document.getElementById("app");
+        const count = appState.teams.length;
+
+        app.innerHTML = `
+          <div class="setup-wrapper">
+            <header class="card quiz-header">
+              <div class="header-left">
+                <span class="progress-pill">Spielleiter-Lobby</span>
+                <span id="live-connection-badge" class="live-dot ${appState.connected ? "" : "is-offline"}">
+                  <span class="dot-circle"></span>${appState.connected ? "Live" : "Verbinde…"}
+                </span>
+              </div>
+              <div class="header-right">
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-snow">
+                  ${appState.snowEnabled ? "❄️ Schnee: An" : "❄️ Schnee: Aus"}
+                </button>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-leave-host">Raum verlassen</button>
+              </div>
+            </header>
+
+            <section class="card big-room-code-card">
+              <div style="font-size:0.95rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">
+                Das große Contag Weihnachts-Quiz · Raum-Code für die Handys
+              </div>
+              <div class="big-room-code">${escapeHtml(appState.roomCode)}</div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.75rem;">
+                <button type="button" class="btn btn-gold" id="btn-copy-link">🔗 Beitritts-Link kopieren</button>
+              </div>
+            </section>
+
+            <section class="card" style="padding:1.5rem 1.75rem;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
+                <h2 style="margin:0;color:var(--gold-bright);">Angemeldete Teams (${count})</h2>
+                <span style="font-size:0.92rem;color:var(--text-muted);">
+                  Teams erstellen sich selbst auf ihrem Handy
+                </span>
+              </div>
+
+              ${count === 0 ? `
+                <div class="status-pill-wait" style="margin:1.2rem 0;">
+                  ⏳ Warte auf Teams… Sobald ein Team am Handy beitritt, erscheint es hier automatisch.
+                </div>
+              ` : `
+                <div class="lobby-teams-grid">
+                  ${appState.teams.map(t => `
+                    <div class="lobby-team-item">
+                      <div class="lobby-team-top">
+                        <strong style="font-size:1.12rem;color:var(--gold-bright);">${escapeHtml(t.name)}</strong>
+                        <span class="slot-badge ${t.device_id ? "" : "is-free"}">
+                          ${t.device_id ? "📱 Verbunden" : "🔓 Slot frei"}
+                        </span>
+                      </div>
+                      <div style="display:flex;gap:0.45rem;">
+                        ${t.device_id ? `
+                          <button type="button" class="btn btn-xs btn-ghost" data-release-id="${t.id}" data-release-name="${escapeHtml(t.name)}">
+                            🔓 Slot freigeben
+                          </button>
+                        ` : ""}
+                        <button type="button" class="btn btn-xs btn-danger" data-delete-team="${t.id}" data-delete-name="${escapeHtml(t.name)}">
+                          Entfernen
+                        </button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              `}
+
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding-top:1rem;border-top:1px solid var(--gold-border);">
+                <div style="color:var(--text-muted);font-size:0.95rem;">
+                  ${count === 0
+                    ? "Mindestens 1 Team erforderlich zum Starten."
+                    : (count === 1 ? "1 Team bereit (Testmodus möglich – für den Abend am besten ab 2 Teams)." : `${count} Teams bereit – alle 15 Fragen sind zufällig gemischt.`)}
+                </div>
+                <button type="button" class="btn btn-gold btn-lg" id="btn-start-game" ${count < 1 ? "disabled" : ""}>
+                  Quiz jetzt starten 🎄
+                </button>
+              </div>
+            </section>
+          </div>
+        `;
+
+        document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+        document.getElementById("btn-copy-link").addEventListener("click", () => copyJoinLink(appState.roomCode));
+
+        document.getElementById("btn-leave-host").addEventListener("click", () => {
+          openConfirmModal(
+            "Spielleiter-Ansicht verlassen?",
+            "Du kehrst zur Startseite zurück. Der Raum bleibt in Supabase bestehen.",
+            "Ja, verlassen",
+            clearSession
+          );
+        });
+
+        document.querySelectorAll("[data-release-id]").forEach(btn => {
+          btn.addEventListener("click", () => releaseTeamSlot(btn.dataset.releaseId, btn.dataset.releaseName));
+        });
+
+        document.querySelectorAll("[data-delete-team]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            openConfirmModal(
+              "Team entfernen?",
+              `Soll das Team „${btn.dataset.deleteName}“ wirklich aus der Lobby entfernt werden?`,
+              "Entfernen",
+              () => deleteTeam(btn.dataset.deleteTeam)
+            );
+          });
+        });
+
+        const startBtn = document.getElementById("btn-start-game");
+        if (startBtn) {
+          startBtn.addEventListener("click", () => updateRoom({ phase: "question", current_index: 0 }));
+        }
+      }
+
+      function renderHostQuestion() {
+        const app = document.getElementById("app");
+        const room = appState.room;
+        const order = room.question_order || [];
+        const qId = order[room.current_index];
+        const q = QUESTION_MAP[qId];
+        if (!q) return;
+
+        const isRevealed = room.phase === "revealed";
+        const qNum = room.current_index + 1;
+        const isLast = room.current_index === order.length - 1;
+
+        const estimateResults = (isRevealed && (q.type === "estimate_unit" || q.type === "estimate_hours"))
+          ? computeEstimateDetails(q, qId)
+          : null;
+
+        // Eingeloggte Teams zaehlen
+        let submittedCount = 0;
+        appState.teams.forEach(t => {
+          const rec = getAnswerRecord(qId, t.id);
+          if (rec && rec.submitted) submittedCount++;
+        });
+        const allSubmitted = appState.teams.length > 0 && submittedCount === appState.teams.length;
+
+        // Bei offenen & TF-Fragen pruefen, ob alle bewertet wurden
+        const allGraded = (q.type !== "open" && q.type !== "tf") || appState.teams.every(t => {
+          const rec = getAnswerRecord(qId, t.id);
+          return rec && rec.manual_score !== null && rec.manual_score !== undefined;
+        });
+
+        // Optionen im Fragebereich
+        let mcOptionsHtml = "";
+        if (q.type === "mc") {
+          mcOptionsHtml = `
+            <div class="mc-options-list">
+              ${q.options.map(opt => {
+                const isCorr = q.correct.includes(opt.key);
+                const cls = isRevealed && isCorr ? "is-correct-reveal" : "";
+                return `
+                  <div class="mc-option-item ${cls}">
+                    <span class="mc-option-letter">${opt.key}</span>
+                    <span>${escapeHtml(opt.text)}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+
+        // Loesungstext bauen (Host sieht Musterloesung bei Bedarf SOFORT, Teams erst bei phase === 'revealed')
+        let mainSolution = "";
+        let extraLine = q.extraInfo || "";
+        if (q.type === "mc") {
+          const letters = q.correct.join(" und ");
+          const texts = q.options.filter(o => q.correct.includes(o.key)).map(o => `${o.key}) ${o.text}`).join(" · ");
+          mainSolution = `Richtig: ${letters} — ${texts}`;
+        } else if (q.type === "open" || q.type === "tf") {
+          mainSolution = q.solution;
+        } else {
+          mainSolution = `Zielwert: ${q.solution}`;
+        }
+
+        const solutionAreaHtml = isRevealed ? `
+          <div class="solution-box">
+            <div class="solution-label">Aufgelöst · Teams sehen das Feedback auf ihren Handys</div>
+            <p class="solution-text">${escapeHtml(mainSolution)}</p>
+            ${extraLine ? `<p class="solution-extra">${escapeHtml(extraLine)}</p>` : ""}
+          </div>
+        ` : `
+          <div class="host-secret-box">
+            <div class="solution-label">👁️ Spielleiter-Vorschau (Teams sehen das noch NICHT)</div>
+            <p class="solution-text" style="font-size:1.02rem;">${escapeHtml(mainSolution)}</p>
+            ${extraLine ? `<p class="solution-extra" style="font-size:0.9rem;">${escapeHtml(extraLine)}</p>` : ""}
+          </div>
+        `;
+
+        // Team-Spalten im Querformat
+        const teamCount = Math.max(appState.teams.length, 1);
+        const gridStyle = teamCount <= 4
+          ? `grid-template-columns: repeat(${teamCount}, minmax(230px, 1fr));`
+          : `grid-template-columns: repeat(${teamCount}, minmax(250px, 1fr));`;
+
+        const teamsHtml = appState.teams.map(team => {
+          const rec = getAnswerRecord(qId, team.id);
+          const isSubmitted = Boolean(rec && rec.submitted);
+          const totalScore = getTeamTotalScore(team.id);
+          const qScore = isRevealed ? getTeamQuestionScore(qId, team.id, true) : null;
+          const isManualEditing = !isRevealed && appState.hostManualEditTeamId === team.id;
+
+          let pointsPill = "";
+          if (isRevealed) {
+            const isGraded = (q.type !== "open" && q.type !== "tf") || (rec && rec.manual_score !== null && rec.manual_score !== undefined);
+            if (isGraded) {
+              const cls = qScore > 0 ? "pts-positive" : "pts-zero";
+              const sign = qScore > 0 ? "+" : "";
+              pointsPill = `<span class="question-points-pill ${cls}">${sign}${formatPointsDE(qScore)} Pkt</span>`;
+            } else {
+              pointsPill = `<span class="question-points-pill">Bewerten</span>`;
+            }
+          }
+
+          let bodyHtml = "";
+          let highlightClass = "";
+
+          if (!isRevealed) {
+            if (isManualEditing) {
+              // Offline-Fallback: Host tippt manuell fuer Team ein
+              if (q.type === "mc") {
+                bodyHtml = `
+                  <div style="font-size:0.84rem;color:var(--gold);font-weight:700;margin-bottom:0.45rem;">Manuelle Eingabe (Fallback):</div>
+                  <div class="mc-toggle-grid">
+                    ${["A", "B", "C", "D"].map(l => `
+                      <button type="button" class="mc-toggle-btn ${appState.hostManualDraft.selected.includes(l) ? "is-selected" : ""}" data-hmc-letter="${l}">${l}</button>
+                    `).join("")}
+                  </div>
+                  <div style="display:flex;gap:0.45rem;margin-top:0.6rem;">
+                    <button type="button" class="btn btn-xs btn-ghost btn-full" id="btn-hm-cancel">Abbrechen</button>
+                    <button type="button" class="btn btn-xs btn-gold btn-full" id="btn-hm-save">Einloggen</button>
+                  </div>
+                `;
+              } else if (q.type === "estimate_unit") {
+                bodyHtml = `
+                  <div class="estimate-input-group">
+                    <div style="font-size:0.84rem;color:var(--gold);font-weight:700;">Manuelle Schätzung:</div>
+                    <input type="text" inputmode="decimal" class="estimate-field" id="hm-est-input" value="${escapeHtml(appState.hostManualDraft.raw || "")}" />
+                    <div class="unit-buttons">
+                      ${["Millionen", "Milliarden", "Billionen"].map(u => `
+                        <button type="button" class="unit-btn ${appState.hostManualDraft.unit === u ? "is-selected" : ""}" data-hm-unit="${u}">${u}</button>
+                      `).join("")}
+                    </div>
+                    <div style="display:flex;gap:0.45rem;">
+                      <button type="button" class="btn btn-xs btn-ghost btn-full" id="btn-hm-cancel">Abbrechen</button>
+                      <button type="button" class="btn btn-xs btn-gold btn-full" id="btn-hm-save">Einloggen</button>
+                    </div>
+                  </div>
+                `;
+              } else if (q.type === "estimate_hours") {
+                bodyHtml = `
+                  <div class="estimate-input-group">
+                    <div style="font-size:0.84rem;color:var(--gold);font-weight:700;">Manuelle Schätzung (Std.):</div>
+                    <input type="text" inputmode="decimal" class="estimate-field" id="hm-est-input" value="${escapeHtml(appState.hostManualDraft.raw || "")}" />
+                    <div style="display:flex;gap:0.45rem;">
+                      <button type="button" class="btn btn-xs btn-ghost btn-full" id="btn-hm-cancel">Abbrechen</button>
+                      <button type="button" class="btn btn-xs btn-gold btn-full" id="btn-hm-save">Einloggen</button>
+                    </div>
+                  </div>
+                `;
+              }
+            } else if (!isSubmitted) {
+              bodyHtml = `<div class="status-pill-wait">⏳ Wartet auf „Einloggen“…</div>`;
+            } else {
+              // Erst nach Einloggen sieht der Spielleiter die Auswahl/Schaetzung!
+              let lockedDetail = "";
+              if (q.type === "mc") {
+                const sel = Array.isArray(rec.selected) ? rec.selected : [];
+                lockedDetail = `Gewählt: <strong style="color:var(--gold-bright);font-size:1.15rem;">${sel.join(", ") || "–"}</strong>`;
+              } else if (q.type === "estimate_unit") {
+                lockedDetail = `Tipp: <strong style="color:var(--gold-bright);">${escapeHtml(rec.estimate_raw)} ${escapeHtml(rec.estimate_unit || "")}</strong>`;
+              } else if (q.type === "estimate_hours") {
+                lockedDetail = `Tipp: <strong style="color:var(--gold-bright);">${escapeHtml(rec.estimate_raw)} Std.</strong>`;
+              } else {
+                lockedDetail = rec.open_note
+                  ? `Notiz: <strong>${escapeHtml(rec.open_note)}</strong>`
+                  : "Bereit zur Auswertung";
+              }
+              bodyHtml = `
+                <div class="status-pill-locked">
+                  <div style="font-weight:800;margin-bottom:0.25rem;">✅ Eingeloggt</div>
+                  <div>${lockedDetail}</div>
+                </div>
+              `;
+            }
+          } else {
+            // PHASE: REVEALED
+            if (q.type === "mc") {
+              const sel = (rec && rec.submitted && Array.isArray(rec.selected)) ? rec.selected : [];
+              if (qScore > 0) highlightClass = "is-winner-highlight";
+              bodyHtml = `
+                <div class="mc-toggle-grid">
+                  ${["A", "B", "C", "D"].map(letter => {
+                    const isSel = sel.includes(letter);
+                    const isCorr = q.correct.includes(letter);
+                    let cls = "res-neutral";
+                    if (isSel && isCorr) cls = "res-correct";
+                    else if (isSel && !isCorr) cls = "res-wrong";
+                    else if (!isSel && isCorr) cls = "res-missed";
+                    return `<button type="button" class="mc-toggle-btn ${cls}" disabled>${letter}</button>`;
+                  }).join("")}
+                </div>
+              `;
+            } else if (q.type === "open") {
+              const cur = (rec && rec.manual_score !== null && rec.manual_score !== undefined) ? Number(rec.manual_score) : null;
+              if (cur === 1) highlightClass = "is-winner-highlight";
+              const noteLine = (rec && rec.open_note) ? `<div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.5rem;">Notiz: <strong>${escapeHtml(rec.open_note)}</strong></div>` : "";
+              bodyHtml = `
+                ${noteLine}
+                <div class="grade-buttons">
+                  <button type="button" class="grade-btn ${cur === 0 ? "active-wrong" : ""}" data-grade-team="${team.id}" data-grade-val="0">Falsch (0 Pkt)</button>
+                  <button type="button" class="grade-btn ${cur === 0.5 ? "active-partial" : ""}" data-grade-team="${team.id}" data-grade-val="0.5">Teilweise (0,5 Pkt)</button>
+                  <button type="button" class="grade-btn ${cur === 1 ? "active-right" : ""}" data-grade-team="${team.id}" data-grade-val="1">Richtig (1 Pkt)</button>
+                </div>
+              `;
+            } else if (q.type === "tf") {
+              const cur = (rec && rec.manual_score !== null && rec.manual_score !== undefined) ? Number(rec.manual_score) : null;
+              if (cur === 1) highlightClass = "is-winner-highlight";
+              const noteLine = (rec && rec.open_note) ? `<div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.5rem;">Notiz: <strong>${escapeHtml(rec.open_note)}</strong></div>` : "";
+              bodyHtml = `
+                ${noteLine}
+                <div class="grade-buttons">
+                  <button type="button" class="grade-btn ${cur === 0 ? "active-wrong" : ""}" data-grade-team="${team.id}" data-grade-val="0">Falsch (0 Pkt)</button>
+                  <button type="button" class="grade-btn ${cur === 1 ? "active-right" : ""}" data-grade-team="${team.id}" data-grade-val="1">Richtig (1 Pkt)</button>
+                </div>
+              `;
+            } else if (q.type === "estimate_unit" && estimateResults) {
+              const res = estimateResults[team.id];
+              if (res && res.isWinner) highlightClass = "is-winner-highlight";
+              bodyHtml = `
+                <div class="estimate-result-box">
+                  <div class="estimate-val-line">${res && res.valid ? `${formatNumberDE(res.rawNum, 3)} ${escapeHtml(res.unit)}` : "Kein Tipp"}</div>
+                  <div class="estimate-diff-line">Abweichung: <strong>${res && res.valid ? formatNumberDE(res.diff, 3) + " Mrd." : "–"}</strong></div>
+                  ${res && res.isWinner ? `<span class="estimate-winner-tag">★ Am nächsten dran (+1 Pkt)</span>` : ""}
+                </div>
+              `;
+            } else if (q.type === "estimate_hours" && estimateResults) {
+              const res = estimateResults[team.id];
+              if (res && res.isWinner) highlightClass = "is-winner-highlight";
+              bodyHtml = `
+                <div class="estimate-result-box">
+                  <div class="estimate-val-line">${res && res.valid ? `${formatNumberDE(res.rawNum, 2)} Stunden` : "Kein Tipp"}</div>
+                  <div class="estimate-diff-line">Abweichung: <strong>${res && res.valid ? formatNumberDE(res.diff, 2) + " Std." : "–"}</strong></div>
+                  ${res && res.isWinner ? `<span class="estimate-winner-tag">★ Am nächsten dran (+1 Pkt)</span>` : ""}
+                </div>
+              `;
+            }
+          }
+
+          const showManualBtn = !isRevealed && !isManualEditing && (q.type === "mc" || q.type === "estimate_unit" || q.type === "estimate_hours");
+
+          return `
+            <article class="team-card ${highlightClass}">
+              <div>
+                <div class="team-card-header">
+                  <div>
+                    <h3 class="team-name">${escapeHtml(team.name)}</h3>
+                    <div class="team-sub-meta">Gesamt: <strong>${formatPointsDE(totalScore)} Pkt</strong> · ${team.device_id ? "📱 Aktiv" : "🔓 Frei"}</div>
+                  </div>
+                  ${pointsPill}
+                </div>
+                <div style="margin-top:0.85rem;">${bodyHtml}</div>
+              </div>
+              <div class="team-card-tools">
+                ${team.device_id ? `
+                  <button type="button" class="btn btn-xs btn-ghost" data-release-id="${team.id}" data-release-name="${escapeHtml(team.name)}" title="Slot für anderes Handy freigeben">
+                    🔓 Slot freigeben
+                  </button>
+                ` : `<span style="font-size:0.78rem;color:#FAF089;font-weight:700;">Slot wartet auf Gerät</span>`}
+                ${showManualBtn ? `
+                  <button type="button" class="btn btn-xs btn-ghost" data-manual-team="${team.id}" title="Antwort manuell am Laptop eintragen">
+                    ✏️ Manuell
+                  </button>
+                ` : ""}
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const canRevealNormally = (q.type === "open" || q.type === "tf") || allSubmitted;
+
+        let footerHint = "";
+        if (!isRevealed) {
+          footerHint = `${submittedCount} von ${appState.teams.length} Teams eingeloggt.`;
+          if (q.type === "open" || q.type === "tf") {
+            footerHint += " (Bei offenen Fragen kannst du jederzeit auflösen & bewerten.)";
+          }
+        } else {
+          footerHint = allGraded
+            ? (isLast ? "Alle Teams ausgewertet – weiter zum Warteschirm vor dem großen Finale!" : "Alle Teams ausgewertet – weiter zur nächsten Frage.")
+            : "Bitte alle Teams bewerten (0 / 0,5 / 1), damit jedes Team sein Feedback sieht.";
+        }
+
+        app.innerHTML = `
+          <header class="card quiz-header">
+            <div class="header-left">
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-host-back">← Zurück</button>
+              <span class="progress-pill">Frage ${qNum} von ${order.length}</span>
+              <span class="type-badge">${getTypeLabel(q.type)}</span>
+              <span class="room-code-pill" id="btn-copy-code-pill" title="Beitritts-Link kopieren">Raum ${escapeHtml(appState.roomCode)}</span>
+            </div>
+            <div class="header-right">
+              <span id="live-connection-badge" class="live-dot ${appState.connected ? "" : "is-offline"}">
+                <span class="dot-circle"></span>${appState.connected ? "Live" : "Verbinde…"}
+              </span>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-snow">
+                ${appState.snowEnabled ? "❄️ Schnee: An" : "❄️ Schnee: Aus"}
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-leave-host">Beenden</button>
+            </div>
+          </header>
+
+          ${renderHostScoreboardHtml()}
+
+          <section class="card question-card">
+            <div class="question-layout">
+              <div class="question-content">
+                <div class="question-number-label">Das große Contag Weihnachts-Quiz · Frage ${qNum}</div>
+                <h2 class="question-text">${escapeHtml(q.text)}</h2>
+              </div>
+              <div class="question-motif-box" aria-hidden="true">
+                ${getMotifSVG(q.motif)}
+              </div>
+            </div>
+            ${mcOptionsHtml}
+            ${solutionAreaHtml}
+          </section>
+
+          <section class="teams-scroll-wrap">
+            <div class="teams-grid" style="${gridStyle}">
+              ${teamsHtml}
+            </div>
+          </section>
+
+          <footer class="card quiz-footer-bar">
+            <div class="footer-status-hint">${escapeHtml(footerHint)}</div>
+            <div class="footer-buttons">
+              ${!isRevealed ? `
+                ${!canRevealNormally ? `
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-force-reveal">
+                    Trotzdem auflösen
+                  </button>
+                ` : ""}
+                <button type="button" class="btn btn-gold btn-lg" id="btn-reveal" ${canRevealNormally ? "" : "disabled"}>
+                  Antwort auflösen & Feedback freigeben ✨
+                </button>
+              ` : `
+                <button type="button" class="btn btn-ghost" id="btn-reopen-question">
+                  Eingaben wieder öffnen
+                </button>
+                <button type="button" class="btn btn-gold btn-lg" id="btn-next" ${allGraded ? "" : "disabled"}>
+                  ${isLast ? "Quiz abschließen (Warteschirm) 🎄" : "Nächste Frage →"}
+                </button>
+              `}
+            </div>
+          </footer>
+        `;
+
+        // Events
+        document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+        document.getElementById("btn-copy-code-pill").addEventListener("click", () => copyJoinLink(appState.roomCode));
+
+        document.getElementById("btn-host-back").addEventListener("click", () => {
+          appState.hostManualEditTeamId = null;
+          if (room.current_index > 0) {
+            updateRoom({ phase: "question", current_index: room.current_index - 1 });
+          } else {
+            updateRoom({ phase: "lobby", current_index: 0 });
+          }
+        });
+
+        document.getElementById("btn-leave-host").addEventListener("click", () => {
+          openConfirmModal(
+            "Spielleiter-Ansicht verlassen?",
+            "Möchtest du zur Startseite zurückkehren? Der Raum bleibt gespeichert und du kannst ihn später wieder öffnen.",
+            "Verlassen",
+            clearSession
+          );
+        });
+
+        document.querySelectorAll("[data-release-id]").forEach(btn => {
+          btn.addEventListener("click", () => releaseTeamSlot(btn.dataset.releaseId, btn.dataset.releaseName));
+        });
+
+        // Manuelles Fallback am Laptop
+        document.querySelectorAll("[data-manual-team]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const tId = btn.dataset.manualTeam;
+            const rec = getAnswerRecord(qId, tId);
+            appState.hostManualEditTeamId = tId;
+            appState.hostManualDraft = {
+              selected: rec && Array.isArray(rec.selected) ? rec.selected.slice() : [],
+              raw: rec ? (rec.estimate_raw || "") : "",
+              unit: rec ? (rec.estimate_unit || null) : null
+            };
+            render();
+          });
+        });
+
+        if (appState.hostManualEditTeamId) {
+          document.querySelectorAll("[data-hmc-letter]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const l = btn.dataset.hmcLetter;
+              const idx = appState.hostManualDraft.selected.indexOf(l);
+              if (idx >= 0) appState.hostManualDraft.selected.splice(idx, 1);
+              else appState.hostManualDraft.selected.push(l);
+              render();
+            });
+          });
+          const hmInput = document.getElementById("hm-est-input");
+          if (hmInput) {
+            hmInput.addEventListener("input", (e) => { appState.hostManualDraft.raw = e.target.value; });
+          }
+          document.querySelectorAll("[data-hm-unit]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              appState.hostManualDraft.unit = btn.dataset.hmUnit;
+              render();
+            });
+          });
+          const cancelBtn = document.getElementById("btn-hm-cancel");
+          if (cancelBtn) {
+            cancelBtn.addEventListener("click", () => {
+              appState.hostManualEditTeamId = null;
+              render();
+            });
+          }
+          const saveBtn = document.getElementById("btn-hm-save");
+          if (saveBtn) {
+            saveBtn.addEventListener("click", async () => {
+              const tId = appState.hostManualEditTeamId;
+              if (q.type === "mc") {
+                if (appState.hostManualDraft.selected.length < 1) {
+                  showToast("Bitte mindestens eine Option wählen.");
+                  return;
+                }
+                await upsertAnswer(qId, tId, { selected: appState.hostManualDraft.selected, submitted: true });
+              } else if (q.type === "estimate_unit") {
+                if (parseGermanNumber(appState.hostManualDraft.raw) === null || !appState.hostManualDraft.unit) {
+                  showToast("Bitte Zahl und Einheit angeben.");
+                  return;
+                }
+                await upsertAnswer(qId, tId, { estimate_raw: appState.hostManualDraft.raw, estimate_unit: appState.hostManualDraft.unit, submitted: true });
+              } else if (q.type === "estimate_hours") {
+                if (parseGermanNumber(appState.hostManualDraft.raw) === null) {
+                  showToast("Bitte gültige Zahl angeben.");
+                  return;
+                }
+                await upsertAnswer(qId, tId, { estimate_raw: appState.hostManualDraft.raw, submitted: true });
+              }
+              appState.hostManualEditTeamId = null;
+              render();
+            });
+          }
+        }
+
+        // Phase-Buttons
+        const revealBtn = document.getElementById("btn-reveal");
+        if (revealBtn) {
+          revealBtn.addEventListener("click", () => {
+            appState.hostManualEditTeamId = null;
+            updateRoom({ phase: "revealed" });
+          });
+        }
+        const forceRevealBtn = document.getElementById("btn-force-reveal");
+        if (forceRevealBtn) {
+          forceRevealBtn.addEventListener("click", () => {
+            openConfirmModal(
+              "Ohne alle Teams auflösen?",
+              `Es haben erst ${submittedCount} von ${appState.teams.length} Teams eingeloggt. Trotzdem jetzt auflösen?`,
+              "Ja, auflösen",
+              () => {
+                appState.hostManualEditTeamId = null;
+                updateRoom({ phase: "revealed" });
+              }
+            );
+          });
+        }
+        const reopenBtn = document.getElementById("btn-reopen-question");
+        if (reopenBtn) {
+          reopenBtn.addEventListener("click", () => updateRoom({ phase: "question" }));
+        }
+
+        // Bewertung bei Offen & Richtig/Falsch
+        document.querySelectorAll("[data-grade-team]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const tId = btn.dataset.gradeTeam;
+            const val = Number(btn.dataset.gradeVal);
+            await upsertAnswer(qId, tId, { manual_score: val });
+          });
+        });
+
+        const nextBtn = document.getElementById("btn-next");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            if (!allGraded) return;
+            if (isLast) {
+              updateRoom({ phase: "waiting_results" });
+            } else {
+              updateRoom({ phase: "question", current_index: room.current_index + 1 });
+            }
+          });
+        }
+      }
+
+      // Host-Warteschirm vor Freigabe des Endergebnisses (Teams sehen auf dem Handy noch NICHTS!)
+      function renderHostWaitingResults() {
+        const app = document.getElementById("app");
+        const order = appState.room.question_order || [];
+        const sorted = appState.teams
+          .map(t => ({ id: t.id, name: t.name, total: getTeamTotalScore(t.id) }))
+          .sort((a, b) => b.total - a.total);
+
+        app.innerHTML = `
+          <div class="results-wrapper">
+            <header class="card quiz-header">
+              <div class="header-left">
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-back-q15">← Zurück zu Frage ${order.length}</button>
+                <span class="progress-pill">Finale vorbereiten</span>
+              </div>
+              <div class="header-right">
+                <span id="live-connection-badge" class="live-dot ${appState.connected ? "" : "is-offline"}">
+                  <span class="dot-circle"></span>${appState.connected ? "Live" : "Verbinde…"}
+                </span>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-snow">
+                  ${appState.snowEnabled ? "❄️ Schnee: An" : "❄️ Schnee: Aus"}
+                </button>
+              </div>
+            </header>
+
+            <section class="card results-hero">
+              <div style="width:72px;height:72px;margin:0 auto 0.6rem;">${getMotifSVG("gifts")}</div>
+              <h1 class="setup-title" style="font-size:clamp(1.7rem,3.2vw,2.5rem);">Alle 15 Fragen abgeschlossen!</h1>
+              <p class="setup-subtitle" style="margin-bottom:1.4rem;">
+                Die Teams sehen auf ihren Handys aktuell nur den Warteschirm. Prüfe kurz die Punkte und gib dann das Finale für alle gleichzeitig frei!
+              </p>
+              <button type="button" class="btn btn-gold btn-lg" id="btn-release-final">
+                🏆 Endergebnis jetzt für alle freigeben (Spannungs-Zähler starten!)
+              </button>
+            </section>
+
+            <section class="card" style="padding:1.35rem 1.5rem;margin-bottom:1.25rem;">
+              <h3 style="margin:0 0 0.85rem;color:var(--gold-bright);">Vorab-Vorschau (nur Spielleiter)</h3>
+              <div style="display:flex;flex-direction:column;gap:0.55rem;">
+                ${sorted.map((t, idx) => `
+                  <div style="display:flex;justify-content:space-between;padding:0.65rem 0.9rem;border-radius:10px;background:rgba(12,29,23,0.7);border:1px solid var(--gold-border);">
+                    <strong>${idx + 1}. ${escapeHtml(t.name)}</strong>
+                    <strong style="color:var(--gold-bright);">${formatPointsDE(t.total)} Pkt</strong>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+          </div>
+        `;
+
+        document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+        document.getElementById("btn-back-q15").addEventListener("click", () => {
+          updateRoom({ phase: "revealed", current_index: order.length - 1 });
+        });
+        document.getElementById("btn-release-final").addEventListener("click", () => {
+          updateRoom({ phase: "finished" });
+        });
+      }
+
+      /* =========================================================
+         11. RENDER: TEAM-ANSICHT (HANDY, HOCHFORMAT, KEINE PUNKTE)
+         ========================================================= */
+      function renderTeam() {
+        const app = document.getElementById("app");
+        const room = appState.room;
+        if (!room) return;
+
+        const myTeam = appState.teams.find(t => t.id === appState.myTeamId);
+
+        // Falls Team geloescht oder Slot vom Spielleiter freigegeben / uebernommen wurde
+        if (!myTeam || myTeam.device_id !== appState.deviceId) {
+          app.innerHTML = `
+            <div class="mobile-narrow">
+              <section class="card" style="padding:1.8rem 1.4rem;text-align:center;margin-top:1.5rem;">
+                <div style="width:76px;height:76px;margin:0 auto 0.75rem;">${getMotifSVG("reindeer")}</div>
+                <h2 style="margin:0 0 0.6rem;color:var(--gold-bright);">Team-Slot freigegeben</h2>
+                <p style="color:var(--text-muted);margin:0 0 1.3rem;">
+                  Dein Team-Slot wurde vom Spielleiter freigegeben oder auf ein anderes Handy übertragen.
+                </p>
+                <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-rejoin-room">
+                  Zurück zur Team-Auswahl
+                </button>
+              </section>
+            </div>
+          `;
+          document.getElementById("btn-rejoin-room").addEventListener("click", () => {
+            const code = appState.roomCode;
+            appState.myTeamId = null;
+            appState.role = null;
+            saveSession();
+            lookupRoomForJoin(code);
+          });
+          return;
+        }
+
+        if (room.phase === "finished") {
+          renderSharedFinished(false);
+          return;
+        }
+
+        const headerHtml = `
+          <header class="card quiz-header">
+            <div class="header-left">
+              <span class="progress-pill">${escapeHtml(myTeam.name)}</span>
+              ${(room.phase === "question" || room.phase === "revealed")
+                ? `<span class="type-badge">Frage ${room.current_index + 1} / ${(room.question_order || []).length}</span>`
+                : `<span class="type-badge">Raum ${escapeHtml(appState.roomCode)}</span>`}
+            </div>
+            <div class="header-right">
+              <span id="live-connection-badge" class="live-dot ${appState.connected ? "" : "is-offline"}">
+                <span class="dot-circle"></span>${appState.connected ? "Live" : "Verbinde…"}
+              </span>
+              <button type="button" class="btn btn-xs btn-ghost" id="btn-toggle-snow">
+                ${appState.snowEnabled ? "❄️" : "❄️ Aus"}
+              </button>
+            </div>
+          </header>
+        `;
+
+        // LOBBY
+        if (room.phase === "lobby") {
+          app.innerHTML = `
+            <div class="mobile-narrow">
+              ${headerHtml}
+              <section class="card" style="padding:1.8rem 1.35rem;text-align:center;">
+                <div style="width:82px;height:82px;margin:0 auto 0.8rem;">${getMotifSVG("santa")}</div>
+                <h1 class="setup-title" style="font-size:1.7rem;">Ihr seid dabei! 🎄</h1>
+                <p style="color:var(--text-muted);margin:0.65rem 0 1.3rem;">
+                  Willkommen beim <strong>Großen Contag Weihnachts-Quiz</strong>. Warte kurz, bis der Spielleiter die erste Frage startet.
+                </p>
+                <div style="text-align:left;padding:0.9rem 1rem;border-radius:12px;background:rgba(12,29,23,0.7);border:1px solid var(--gold-border);">
+                  <div style="font-size:0.84rem;font-weight:800;color:var(--gold);margin-bottom:0.5rem;">
+                    Teams im Raum (${appState.teams.length}):
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                    ${appState.teams.map(t => `
+                      <span class="type-badge" style="${t.id === myTeam.id ? "background:var(--green-bg);border-color:var(--green);color:#9AE6B4;" : "background:rgba(23,51,41,0.8);color:var(--text-main);"}">
+                        ${t.id === myTeam.id ? "★ " : ""}${escapeHtml(t.name)}
+                      </span>
+                    `).join("")}
+                  </div>
+                </div>
+              </section>
+            </div>
+          `;
+          document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+          return;
+        }
+
+        // WARTESCHIRM NACH FRAGE 15
+        if (room.phase === "waiting_results") {
+          app.innerHTML = `
+            <div class="mobile-narrow">
+              ${headerHtml}
+              <section class="card" style="padding:2rem 1.4rem;text-align:center;">
+                <div style="width:88px;height:88px;margin:0 auto 0.9rem;">${getMotifSVG("gifts")}</div>
+                <h1 class="setup-title" style="font-size:1.85rem;">Geschafft! 🎅</h1>
+                <p style="color:var(--text-main);font-size:1.08rem;margin:0.8rem 0 0.4rem;font-weight:700;">
+                  Alle 15 Fragen sind beantwortet.
+                </p>
+                <p style="color:var(--text-muted);margin:0;">
+                  Lehnt euch zurück – sobald der Spielleiter das Finale startet, beginnt hier live die große Siegerehrung!
+                </p>
+              </section>
+            </div>
+          `;
+          document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+          return;
+        }
+
+        // FRAGE / AUFLOESUNG
+        const order = room.question_order || [];
+        const qId = order[room.current_index];
+        const q = QUESTION_MAP[qId];
+        if (!q) return;
+
+        const isRevealed = room.phase === "revealed";
+        const rec = getAnswerRecord(qId, myTeam.id);
+        const isLockedOnServer = Boolean(rec && rec.submitted);
+
+        // Lokalen Entwurf pro Frage synchronisieren
+        const draftKey = `${qId}:${room.phase}`;
+        if (appState.teamDraftQuestionKey !== draftKey) {
+          appState.teamDraftQuestionKey = draftKey;
+          appState.teamEditingLocked = false;
+          appState.teamDraft = {
+            selected: (rec && Array.isArray(rec.selected)) ? rec.selected.slice() : [],
+            raw: rec ? (rec.estimate_raw || "") : "",
+            unit: rec ? (rec.estimate_unit || null) : null,
+            openNote: rec ? (rec.open_note || "") : ""
+          };
+        }
+
+        const showInputMode = !isRevealed && (!isLockedOnServer || appState.teamEditingLocked);
+
+        let interactionHtml = "";
+
+        if (!isRevealed) {
+          if (!showInputMode) {
+            // Eingeloggt -> Warten auf Aufloesung (+ Korrektur moeglich bis Aufloesung)
+            let myLockedSummary = "";
+            if (q.type === "mc") {
+              myLockedSummary = `Eure Auswahl: <strong>${(rec.selected || []).join(", ")}</strong>`;
+            } else if (q.type === "estimate_unit") {
+              myLockedSummary = `Eure Schätzung: <strong>${escapeHtml(rec.estimate_raw)} ${escapeHtml(rec.estimate_unit || "")}</strong>`;
+            } else if (q.type === "estimate_hours") {
+              myLockedSummary = `Eure Schätzung: <strong>${escapeHtml(rec.estimate_raw)} Stunden</strong>`;
+            } else {
+              myLockedSummary = rec.open_note ? `Eure Notiz: <strong>${escapeHtml(rec.open_note)}</strong>` : "Ihr seid bereit zur Auswertung.";
+            }
+
+            interactionHtml = `
+              <div class="status-pill-locked" style="text-align:center;padding:1.25rem 1rem;">
+                <div style="font-size:1.2rem;font-weight:900;margin-bottom:0.35rem;">✅ Antwort eingeloggt!</div>
+                <div style="margin-bottom:0.85rem;">${myLockedSummary}</div>
+                <div style="font-size:0.9rem;color:var(--text-muted);margin-bottom:0.9rem;">
+                  Warte auf die anderen Teams und die Auflösung durch den Spielleiter…
+                </div>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-team-edit">✏️ Antwort noch ändern</button>
+              </div>
+            `;
+          } else {
+            // Eingabemodus
+            if (q.type === "mc") {
+              const sel = appState.teamDraft.selected;
+              interactionHtml = `
+                <div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.75rem;">
+                  Mehrfachauswahl möglich – tippt eine oder mehrere Antworten an:
+                </div>
+                <div class="mc-options-list" style="margin-top:0;">
+                  ${q.options.map(opt => {
+                    const isSel = sel.includes(opt.key);
+                    return `
+                      <button type="button" class="mc-option-item team-mc-btn ${isSel ? "is-selected" : ""}" data-team-mc="${opt.key}">
+                        <span class="mc-option-letter">${opt.key}</span>
+                        <span>${escapeHtml(opt.text)}</span>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+                <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-team-submit" style="margin-top:1.1rem;" ${sel.length < 1 ? "disabled" : ""}>
+                  Antwort einloggen ✅
+                </button>
+              `;
+            } else if (q.type === "estimate_unit") {
+              const canSubmit = parseGermanNumber(appState.teamDraft.raw) !== null && Boolean(appState.teamDraft.unit);
+              interactionHtml = `
+                <div class="estimate-input-group">
+                  <label class="estimate-label" for="team-est-input">Eure Schätzung (Zahl)</label>
+                  <input
+                    id="team-est-input"
+                    type="text"
+                    inputmode="decimal"
+                    class="estimate-field"
+                    value="${escapeHtml(appState.teamDraft.raw)}"
+                    autocomplete="off"
+                  />
+                  <div class="estimate-label" style="margin-top:0.2rem;">Einheit auswählen:</div>
+                  <div class="unit-buttons">
+                    ${["Millionen", "Milliarden", "Billionen"].map(u => `
+                      <button type="button" class="unit-btn ${appState.teamDraft.unit === u ? "is-selected" : ""}" data-team-unit="${u}">${u}</button>
+                    `).join("")}
+                  </div>
+                  <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-team-submit" style="margin-top:0.55rem;" ${canSubmit ? "" : "disabled"}>
+                    Schätzung einloggen ✅
+                  </button>
+                </div>
+              `;
+            } else if (q.type === "estimate_hours") {
+              const canSubmit = parseGermanNumber(appState.teamDraft.raw) !== null;
+              interactionHtml = `
+                <div class="estimate-input-group">
+                  <label class="estimate-label" for="team-est-input">Eure Schätzung in Stunden</label>
+                  <input
+                    id="team-est-input"
+                    type="text"
+                    inputmode="decimal"
+                    class="estimate-field"
+                    value="${escapeHtml(appState.teamDraft.raw)}"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-team-submit" style="margin-top:0.55rem;" ${canSubmit ? "" : "disabled"}>
+                    Schätzung einloggen ✅
+                  </button>
+                </div>
+              `;
+            } else {
+              // Offene Frage oder Frage 10 (Richtig/Falsch)
+              interactionHtml = `
+                <div class="estimate-input-group">
+                  <div style="font-size:0.94rem;color:var(--text-muted);">
+                    Besprecht eure Antwort im Team (mündlich oder auf Papier). Optional könnt ihr hier ein kurzes Stichwort eintragen:
+                  </div>
+                  <input
+                    id="team-open-note"
+                    type="text"
+                    class="text-input"
+                    value="${escapeHtml(appState.teamDraft.openNote)}"
+                    placeholder="Optionales Stichwort…"
+                    maxlength="120"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-gold btn-lg btn-full" id="btn-team-submit" style="margin-top:0.3rem;">
+                    Antwort bereit / Einloggen ✅
+                  </button>
+                </div>
+              `;
+            }
+          }
+        } else {
+          // PHASE: REVEALED (Team sieht Musterloesung + eigenes Richtig/Falsch-Feedback, ABER KEINE PUNKTE!)
+          let mainSol = "";
+          let extra = q.extraInfo || "";
+          if (q.type === "mc") {
+            mainSol = `Richtig: ${q.correct.join(" und ")}`;
+          } else if (q.type === "open" || q.type === "tf") {
+            mainSol = q.solution;
+          } else {
+            mainSol = `Zielwert: ${q.solution}`;
+          }
+
+          let feedbackBannerHtml = "";
+          let detailViewHtml = "";
+
+          if (q.type === "mc") {
+            const sel = (rec && rec.submitted && Array.isArray(rec.selected)) ? rec.selected : [];
+            const rightHits = sel.filter(x => q.correct.includes(x)).length;
+            const wrongHits = sel.filter(x => !q.correct.includes(x)).length;
+
+            detailViewHtml = `
+              <div class="mc-options-list" style="margin-top:1rem;">
+                ${q.options.map(opt => {
+                  const isSel = sel.includes(opt.key);
+                  const isCorr = q.correct.includes(opt.key);
+                  let cls = "";
+                  if (isSel && isCorr) cls = "res-correct";
+                  else if (isSel && !isCorr) cls = "res-wrong";
+                  else if (!isSel && isCorr) cls = "res-missed";
+                  return `
+                    <div class="mc-option-item team-mc-btn ${cls}">
+                      <span class="mc-option-letter">${opt.key}</span>
+                      <span>${escapeHtml(opt.text)}</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `;
+
+            if (rightHits === q.correct.length && wrongHits === 0) {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-right">✅ Richtig!</div>`;
+            } else if (rightHits > 0) {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-partial">🟡 Teilweise richtig!</div>`;
+            } else {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-wrong">❌ Leider falsch!</div>`;
+            }
+          } else if (q.type === "estimate_unit" || q.type === "estimate_hours") {
+            const estDetails = computeEstimateDetails(q, qId);
+            const myRes = estDetails[myTeam.id];
+            if (myRes && myRes.valid) {
+              const myTxt = q.type === "estimate_unit"
+                ? `${formatNumberDE(myRes.rawNum, 3)} ${escapeHtml(myRes.unit)}`
+                : `${formatNumberDE(myRes.rawNum, 2)} Stunden`;
+              const diffTxt = q.type === "estimate_unit"
+                ? `${formatNumberDE(myRes.diff, 3)} Mrd.`
+                : `${formatNumberDE(myRes.diff, 2)} Stunden`;
+              detailViewHtml = `
+                <div class="estimate-result-box" style="margin-top:1rem;">
+                  <div class="estimate-val-line">Eure Schätzung: ${myTxt}</div>
+                  <div class="estimate-diff-line">Abweichung: <strong>${diffTxt}</strong></div>
+                </div>
+              `;
+              feedbackBannerHtml = myRes.isWinner
+                ? `<div class="team-feedback-banner fb-right">🎯 Am nächsten dran – Volltreffer!</div>`
+                : `<div class="team-feedback-banner fb-wrong">Knapp daneben – ein anderes Team war näher dran.</div>`;
+            } else {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-wrong">Keine Schätzung abgegeben.</div>`;
+            }
+          } else {
+            // Offene Frage / Frage 10 -> Spielleiter-Bewertung ohne Punktezahl zeigen!
+            const score = (rec && rec.manual_score !== null && rec.manual_score !== undefined) ? Number(rec.manual_score) : null;
+            if (score === null) {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-wait">⏳ Spielleiter bewertet eure Antwort…</div>`;
+            } else if (score === 1) {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-right">✅ Richtig beantwortet!</div>`;
+            } else if (score === 0.5) {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-partial">🟡 Teilweise richtig!</div>`;
+            } else {
+              feedbackBannerHtml = `<div class="team-feedback-banner fb-wrong">❌ Leider falsch!</div>`;
+            }
+          }
+
+          interactionHtml = `
+            <div class="solution-box" style="margin-top:0;">
+              <div class="solution-label">Auflösung</div>
+              <p class="solution-text">${escapeHtml(mainSol)}</p>
+              ${extra ? `<p class="solution-extra">${escapeHtml(extra)}</p>` : ""}
+            </div>
+            ${detailViewHtml}
+            ${feedbackBannerHtml}
+          `;
+        }
+
+        app.innerHTML = `
+          <div class="mobile-narrow">
+            ${headerHtml}
+
+            <section class="card question-card">
+              <div class="question-layout">
+                <div class="question-content">
+                  <div class="question-number-label">Frage ${room.current_index + 1} · ${getTypeLabel(q.type)}</div>
+                  <h2 class="question-text">${escapeHtml(q.text)}</h2>
+                </div>
+                <div class="question-motif-box" aria-hidden="true">
+                  ${getMotifSVG(q.motif)}
+                </div>
+              </div>
+            </section>
+
+            <section class="card" style="padding:1.25rem 1.15rem;">
+              ${interactionHtml}
+            </section>
+          </div>
+        `;
+
+        document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+
+        // Team-Events
+        const editBtn = document.getElementById("btn-team-edit");
+        if (editBtn) {
+          editBtn.addEventListener("click", () => {
+            appState.teamEditingLocked = true;
+            render();
+          });
+        }
+
+        document.querySelectorAll("[data-team-mc]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const k = btn.dataset.teamMc;
+            const idx = appState.teamDraft.selected.indexOf(k);
+            if (idx >= 0) appState.teamDraft.selected.splice(idx, 1);
+            else appState.teamDraft.selected.push(k);
+            render();
+          });
+        });
+
+        const estInput = document.getElementById("team-est-input");
+        if (estInput) {
+          estInput.addEventListener("input", (e) => {
+            appState.teamDraft.raw = e.target.value;
+            const subBtn = document.getElementById("btn-team-submit");
+            if (subBtn) {
+              const validNum = parseGermanNumber(appState.teamDraft.raw) !== null;
+              subBtn.disabled = q.type === "estimate_unit" ? !(validNum && appState.teamDraft.unit) : !validNum;
+            }
+          });
+        }
+
+        document.querySelectorAll("[data-team-unit]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            appState.teamDraft.unit = btn.dataset.teamUnit;
+            render();
+          });
+        });
+
+        const noteInput = document.getElementById("team-open-note");
+        if (noteInput) {
+          noteInput.addEventListener("input", (e) => {
+            appState.teamDraft.openNote = e.target.value;
+          });
+        }
+
+        const submitBtn = document.getElementById("btn-team-submit");
+        if (submitBtn) {
+          submitBtn.addEventListener("click", async () => {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Speichere…";
+            let ok = false;
+            if (q.type === "mc") {
+              ok = await upsertAnswer(qId, myTeam.id, { selected: appState.teamDraft.selected, submitted: true });
+            } else if (q.type === "estimate_unit") {
+              ok = await upsertAnswer(qId, myTeam.id, {
+                estimate_raw: appState.teamDraft.raw,
+                estimate_unit: appState.teamDraft.unit,
+                submitted: true
+              });
+            } else if (q.type === "estimate_hours") {
+              ok = await upsertAnswer(qId, myTeam.id, {
+                estimate_raw: appState.teamDraft.raw,
+                submitted: true
+              });
+            } else {
+              ok = await upsertAnswer(qId, myTeam.id, {
+                open_note: appState.teamDraft.openNote.trim(),
+                submitted: true
+              });
+            }
+            if (ok) {
+              appState.teamEditingLocked = false;
+              showToast("Antwort eingeloggt!");
+              render();
+            } else {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Antwort einloggen ✅";
+            }
+          });
+        }
+      }
+
+      /* =========================================================
+         12. GEMEINSAMES ENDERGEBNIS + SPANNUNGS-ZAEHLER (HOST & TEAM)
+         ========================================================= */
+      function renderSharedFinished(isHost) {
+        const app = document.getElementById("app");
+        const order = appState.room.question_order || [];
+        const teamScores = appState.teams.map(t => ({
+          id: t.id,
+          name: t.name,
+          total: getTeamTotalScore(t.id)
+        }));
+        const maxScore = Math.max(...teamScores.map(t => t.total), 0);
+        const barScaleMax = maxScore > 0 ? maxScore : 1;
+
+        const alreadyAnimated = appState.resultsAnimatedForRoom === appState.roomCode && appState.resultsFinishedStatic;
+
+        // Detail-Tabelle nur fuer Host (oder aufklappbar fuer alle nach Animation)
+        const detailRowsHtml = order.map((qId, idx) => {
+          const q = QUESTION_MAP[qId];
+          let shortSol = q.type === "mc" ? q.correct.join(", ") : q.solution;
+          if (shortSol.length > 70) shortSol = shortSol.slice(0, 70) + "…";
+          const cells = appState.teams.map(t => `<td class="num-col">${formatPointsDE(getTeamQuestionScore(qId, t.id, true))}</td>`).join("");
+          return `
+            <tr>
+              <td class="num-col"><strong>${idx + 1}</strong></td>
+              <td>${escapeHtml(q.text)}</td>
+              <td>${getTypeLabel(q.type)}</td>
+              <td>${escapeHtml(shortSol)}</td>
+              ${cells}
+            </tr>
+          `;
+        }).join("");
+
+        const footerCells = teamScores.map(t => `<td class="num-col">${formatPointsDE(t.total)} Pkt</td>`).join("");
+
+        app.innerHTML = `
+          <div class="results-wrapper">
+            <header class="card quiz-header">
+              <div class="header-left">
+                ${isHost ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-back-waiting">← Zurück</button>` : ""}
+                <span class="progress-pill">Das große Contag Weihnachts-Quiz · Finale</span>
+              </div>
+              <div class="header-right">
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-snow">
+                  ${appState.snowEnabled ? "❄️ Schnee: An" : "❄️ Schnee: Aus"}
+                </button>
+                <button type="button" class="btn btn-sm btn-gold" id="btn-exit-finished">
+                  ${isHost ? "Neuer Raum" : "Startseite"}
+                </button>
+              </div>
+            </header>
+
+            <section class="card results-hero">
+              <h1 class="setup-title" id="results-hero-title" style="font-size:clamp(1.7rem,3.4vw,2.6rem);">
+                🎄 Auswertung läuft… 🎄
+              </h1>
+              <div id="winner-banner-slot"></div>
+            </section>
+
+            <section class="ranking-list" id="ranking-list">
+              ${teamScores.map(t => `
+                <div class="ranking-row ${t.id === appState.myTeamId ? "is-my-team" : ""}" data-rank-team="${t.id}">
+                  <div class="rank-badge" data-rank-badge="${t.id}">–</div>
+                  <div class="rank-team-name">${escapeHtml(t.name)}</div>
+                  <div class="rank-bar-track">
+                    <div class="rank-bar-fill" data-rank-bar="${t.id}" style="width:0%"></div>
+                  </div>
+                  <div class="rank-score" data-rank-score="${t.id}">0,0 Pkt</div>
+                </div>
+              `).join("")}
+            </section>
+
+            ${isHost ? `
+              <section class="card details-card">
+                <details>
+                  <summary class="details-toggle-summary">
+                    <span>📋 Detail-Übersicht aller 15 Fragen anzeigen</span>
+                    <span>▼</span>
+                  </summary>
+                  <div class="details-table-wrap">
+                    <table class="results-table">
+                      <thead>
+                        <tr>
+                          <th class="num-col">#</th>
+                          <th>Frage</th>
+                          <th>Typ</th>
+                          <th>Lösung</th>
+                          ${appState.teams.map(t => `<th class="num-col">${escapeHtml(t.name)}</th>`).join("")}
+                        </tr>
+                      </thead>
+                      <tbody>${detailRowsHtml}</tbody>
+                      <tfoot>
+                        <tr>
+                          <td colspan="4">Gesamtpunktzahl</td>
+                          ${footerCells}
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </details>
+              </section>
+            ` : ""}
+          </div>
+        `;
+
+        document.getElementById("btn-toggle-snow").addEventListener("click", toggleSnow);
+        const backBtn = document.getElementById("btn-back-waiting");
+        if (backBtn) {
+          backBtn.addEventListener("click", () => {
+            if (resultsAnimFrameId) cancelAnimationFrame(resultsAnimFrameId);
+            updateRoom({ phase: "waiting_results" });
+          });
+        }
+        document.getElementById("btn-exit-finished").addEventListener("click", () => {
+          openConfirmModal(
+            "Zur Startseite?",
+            "Möchtest du das Endergebnis verlassen und zur Startseite zurückkehren?",
+            "Ja, zur Startseite",
+            clearSession
+          );
+        });
+
+        if (alreadyAnimated) {
+          finalizeResultsDisplay(teamScores, maxScore, barScaleMax, false);
+          return;
+        }
+
+        // Spannungs-Zaehler animieren (nur 1x pro Finale!)
+        if (resultsAnimFrameId) cancelAnimationFrame(resultsAnimFrameId);
+        appState.resultsAnimatedForRoom = appState.roomCode;
+        appState.resultsFinishedStatic = false;
+
+        const durationMs = maxScore > 0 ? 4000 : 1200;
+        const startTime = performance.now();
+
+        function stepCounter(now) {
+          const progress = Math.min(1, (now - startTime) / durationMs);
+          const currentThreshold = maxScore * progress;
+
+          teamScores.forEach(t => {
+            const shown = Math.min(t.total, currentThreshold);
+            const scoreEl = document.querySelector(`[data-rank-score="${t.id}"]`);
+            const barEl = document.querySelector(`[data-rank-bar="${t.id}"]`);
+            if (scoreEl) scoreEl.textContent = `${formatPointsFixed1DE(shown)} Pkt`;
+            if (barEl) barEl.style.width = `${(shown / barScaleMax) * 100}%`;
+          });
+
+          if (progress < 1) {
+            resultsAnimFrameId = requestAnimationFrame(stepCounter);
+          } else {
+            resultsAnimFrameId = null;
+            appState.resultsFinishedStatic = true;
+            finalizeResultsDisplay(teamScores, maxScore, barScaleMax, true);
+          }
+        }
+
+        resultsAnimFrameId = requestAnimationFrame(stepCounter);
+      }
+
+      function finalizeResultsDisplay(teamScores, maxScore, barScaleMax, withConfetti) {
+        const sorted = teamScores.slice().sort((a, b) => b.total - a.total);
+        let currentRank = 1;
+        sorted.forEach((t, idx) => {
+          if (idx > 0 && sorted[idx - 1].total > t.total) currentRank = idx + 1;
+          t.rank = currentRank;
+        });
+
+        const winners = sorted.filter(t => t.rank === 1);
+        const heroTitle = document.getElementById("results-hero-title");
+        if (heroTitle) {
+          heroTitle.textContent = winners.length > 1 ? "🏆 Geteilter 1. Platz! 🏆" : "🏆 Herzlichen Glückwunsch! 🏆";
+        }
+
+        const bannerSlot = document.getElementById("winner-banner-slot");
+        if (bannerSlot) {
+          bannerSlot.innerHTML = `
+            <div class="winner-banner">
+              <div>${getMotifSVG("trophy")}</div>
+              <p class="winner-names">${winners.map(w => escapeHtml(w.name)).join(" & ")}</p>
+              <div style="font-size:1.2rem;color:var(--text-muted);font-weight:700;">
+                Siegerpunktzahl: ${formatPointsDE(maxScore)} Pkt
+              </div>
+            </div>
+          `;
+        }
+
+        const listEl = document.getElementById("ranking-list");
+        if (listEl) {
+          listEl.innerHTML = sorted.map(t => {
+            const isFirst = t.rank === 1;
+            const isMine = t.id === appState.myTeamId;
+            const pct = maxScore > 0 ? (t.total / barScaleMax) * 100 : 0;
+            return `
+              <div class="ranking-row ${isFirst ? "is-first-place" : ""} ${isMine ? "is-my-team" : ""}">
+                <div class="rank-badge">${t.rank}.</div>
+                <div class="rank-team-name">${isFirst ? "👑 " : ""}${escapeHtml(t.name)}${isMine ? " (Ihr)" : ""}</div>
+                <div class="rank-bar-track">
+                  <div class="rank-bar-fill" style="width:${pct}%"></div>
+                </div>
+                <div class="rank-score">${formatPointsDE(t.total)} Pkt</div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        if (withConfetti) triggerConfettiBurst();
+      }
+
+      /* =========================================================
+         13. HAUPT-ROUTER
+         ========================================================= */
+      function render() {
+        // Waehrend der Ergebnis-Animation nicht durch Hintergrund-Sync neu starten
+        if (appState.room && appState.room.phase === "finished" && resultsAnimFrameId) {
+          return;
+        }
+        if (appState.screen === "host") renderHost();
+        else if (appState.screen === "team") renderTeam();
+        else if (appState.screen === "join_pick") renderJoinPick();
+        else renderHome();
+      }
+
+      /* =========================================================
+         14. SCHNEEFLOCKEN & KONFETTI-CANVAS
+         ========================================================= */
+      const snowCanvas = document.getElementById("snow-canvas");
+      const snowCtx = snowCanvas.getContext("2d");
+      const confettiCanvas = document.getElementById("confetti-canvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+      let snowflakes = [];
+      let confettiParticles = [];
+      let confettiRunning = false;
+
+      function resizeCanvases() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+
+      function initSnowflakes() {
+        const count = Math.min(70, Math.floor(window.innerWidth / 22));
+        snowflakes = Array.from({ length: count }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 1.5 + Math.random() * 3.1,
+          speedY: 0.45 + Math.random() * 0.9,
+          drift: (Math.random() - 0.5) * 0.45,
+          opacity: 0.2 + Math.random() * 0.45
+        }));
+      }
+
+      function animateSnow() {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        if (appState.snowEnabled) {
+          snowflakes.forEach(f => {
+            f.y += f.speedY;
+            f.x += f.drift;
+            if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
+            if (f.x > snowCanvas.width + 6) f.x = -6;
+            if (f.x < -6) f.x = snowCanvas.width + 6;
+            snowCtx.beginPath();
+            snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            snowCtx.fillStyle = `rgba(248, 245, 238, ${f.opacity})`;
+            snowCtx.fill();
+          });
+        }
+        requestAnimationFrame(animateSnow);
+      }
+
+      function toggleSnow() {
+        appState.snowEnabled = !appState.snowEnabled;
+        localStorage.setItem(SNOW_KEY, String(appState.snowEnabled));
+        const btn = document.getElementById("btn-toggle-snow");
+        if (btn) {
+          btn.textContent = appState.screen === "team"
+            ? (appState.snowEnabled ? "❄️" : "❄️ Aus")
+            : (appState.snowEnabled ? "❄️ Schnee: An" : "❄️ Schnee: Aus");
+        }
+      }
+
+      function triggerConfettiBurst() {
+        const colors = ["#E5B95C", "#F4D27A", "#FFF7D6", "#F8F5EE", "#38A169", "#C04242"];
+        const cx = confettiCanvas.width / 2;
+        const cy = Math.min(confettiCanvas.height * 0.35, 300);
+
+        confettiParticles = Array.from({ length: 140 }, () => {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 10;
+          return {
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 4,
+            size: 4 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            isCircle: Math.random() < 0.3,
+            life: 1
+          };
+        });
+
+        if (!confettiRunning) {
+          confettiRunning = true;
+          requestAnimationFrame(animateConfetti);
+        }
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles = confettiParticles.filter(p => p.life > 0.02);
+        confettiParticles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.22;
+          p.vx *= 0.99;
+          p.rot += p.vRot;
+          p.life -= 0.011;
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, p.life);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.color;
+          if (p.isCircle) {
+            confettiCtx.beginPath();
+            confettiCtx.arc(0, 0, p.size * 0.5, 0, Math.PI * 2);
+            confettiCtx.fill();
+          } else {
+            confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+          }
+          confettiCtx.restore();
+        });
+
+        if (confettiParticles.length > 0) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          confettiRunning = false;
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      /* =========================================================
+         15. INITIALISIERUNG & URL-PARAMETER (?room=CODE)
+         ========================================================= */
+      window.addEventListener("resize", resizeCanvases);
+      window.onload = async function () {
+        resizeCanvases();
+        initSnowflakes();
+        requestAnimationFrame(animateSnow);
+
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = params.get("room");
+
+        if (urlRoom && isConfigured) {
+          await lookupRoomForJoin(urlRoom);
+          return;
+        }
+        render();
+      };
+    })();
+  </script>
+</body>
+</html>
