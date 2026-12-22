@@ -3216,9 +3216,10 @@
         if (!payload) return;
         if (appState.screen === "tv") {
           appState.tvLiveSnapshot = payload;
+          tvTargetSnap = payload;
           if (payload.mgId && appState.tvLiveMgId !== payload.mgId) {
             refreshRoomState(true);
-          } else {
+          } else if (payload.game === "transition") {
             updateTvLiveMinigameView(payload);
           }
         }
@@ -5020,7 +5021,7 @@
             const snap = makeSnap(st.timeLeft <= 0);
             drawJumpScene(ctx, W, H, snap);
 
-            if (typeof onFrame === "function" && now - lastBroadcastTs >= 100) {
+            if (typeof onFrame === "function" && now - lastBroadcastTs >= 45) {
               lastBroadcastTs = now;
               onFrame(snap);
             }
@@ -7212,6 +7213,75 @@
       /* =========================================================
          12b. RENDER: TV- / PRAESENTATIONS-ANSICHT (OHNE SPOILER)
          ========================================================= */
+      let tvAnimFrameId = null;
+      let tvAnimLastTs = 0;
+      let tvRenderSnap = null;
+      let tvTargetSnap = null;
+
+      function stopTvLiveLoop() {
+        if (tvAnimFrameId) {
+          cancelAnimationFrame(tvAnimFrameId);
+          tvAnimFrameId = null;
+        }
+        tvAnimLastTs = 0;
+        tvRenderSnap = null;
+        tvTargetSnap = null;
+      }
+
+      function startTvLiveLoop(gameKey) {
+        stopTvLiveLoop();
+        tvAnimLastTs = performance.now();
+
+        function step(now) {
+          if (appState.screen !== "tv" || !appState.tvLiveMgId) {
+            stopTvLiveLoop();
+            return;
+          }
+          const dt = Math.min(0.05, (now - tvAnimLastTs) / 1000);
+          tvAnimLastTs = now;
+
+          if (tvTargetSnap) {
+            if (!tvRenderSnap) {
+              tvRenderSnap = { ...tvTargetSnap, entities: (tvTargetSnap.entities || []).map(e => ({ ...e })) };
+            } else {
+              tvRenderSnap.timeLeft = tvTargetSnap.timeLeft;
+              tvRenderSnap.gifts = tvTargetSnap.gifts;
+              tvRenderSnap.hits = tvTargetSnap.hits;
+              tvRenderSnap.flash = tvTargetSnap.flash;
+              tvRenderSnap.finished = tvTargetSnap.finished;
+              tvRenderSnap.summary = tvTargetSnap.summary;
+              tvRenderSnap.pos = tvTargetSnap.pos;
+              tvRenderSnap.trail = tvTargetSnap.trail;
+              tvRenderSnap.layoutIdx = tvTargetSnap.layoutIdx;
+              tvRenderSnap.progressPct = tvTargetSnap.progressPct;
+              tvRenderSnap.shorts = tvTargetSnap.shorts;
+              tvRenderSnap.easterEggGlow = tvTargetSnap.easterEggGlow;
+
+              if (gameKey === "jump") {
+                const targetY = tvTargetSnap.santaY ?? 222;
+                const curY = tvRenderSnap.santaY ?? targetY;
+                tvRenderSnap.santaY = curY + (targetY - curY) * 0.35;
+                tvRenderSnap.jumpsUsed = tvTargetSnap.jumpsUsed;
+                tvRenderSnap.invuln = tvTargetSnap.invuln;
+
+                const speed = 320;
+                tvRenderSnap.scrollX = (tvRenderSnap.scrollX || 0) + speed * dt;
+                tvRenderSnap.entities = (tvTargetSnap.entities || []).map(e => ({
+                  ...e,
+                  x: e.x - speed * 0.03
+                }));
+              } else if (gameKey === "pcb") {
+                tvRenderSnap.pulsePhase = (tvRenderSnap.pulsePhase || tvTargetSnap.pulsePhase || 0) + dt;
+              }
+            }
+            updateTvLiveMinigameView(tvRenderSnap);
+          }
+
+          tvAnimFrameId = requestAnimationFrame(step);
+        }
+
+        tvAnimFrameId = requestAnimationFrame(step);
+      }
 
       function updateTvLiveMinigameView(snap) {
         if (!snap || appState.screen !== "tv") return;
