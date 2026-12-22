@@ -2515,7 +2515,7 @@
           duration: 38,
           tagline: "Schnelle Doppelsprung-Action · Viele Eiszapfen & Geschenke",
           rules: "Tippe auf den Bildschirm oder den Sprung-Button, um zu springen – ein zweites Tippen in der Luft löst den Doppelsprung aus! Das Tempo zieht ordentlich an und viele Eiszapfen warten auf dich. Jeder getroffene Eiszapfen zählt als −1 Geschenk.",
-          scale: ["5+ 🎁 = 0,5 Pkt", "10+ 🎁 = 1,0 Pkt", "15+ 🎁 = 1,5 Pkt", "20+ 🎁 = 2,0 Pkt"]
+          scale: ["10+ 🎁 = 0,5 Pkt", "15+ 🎁 = 1,0 Pkt", "20+ 🎁 = 1,5 Pkt", "25+ 🎁 = 2,0 Pkt"]
         },
         pcb: {
           key: "pcb",
@@ -3997,10 +3997,10 @@
       // GAME 1 RENDERER (SHARED FUER HANDY & TV-LIVESTREAM): SANTA SPRINT
       // =========================================================
       function computeJumpPoints(gifts) {
-        if (gifts >= 20) return 2.0;
-        if (gifts >= 15) return 1.5;
-        if (gifts >= 10) return 1.0;
-        if (gifts >= 5) return 0.5;
+        if (gifts >= 25) return 2.0;
+        if (gifts >= 20) return 1.5;
+        if (gifts >= 15) return 1.0;
+        if (gifts >= 10) return 0.5;
         return 0;
       }
 
@@ -4843,7 +4843,7 @@
           container.innerHTML = `
             <div class="mg-hud-bar">
               <div class="mg-hud-group">
-                <span class="mg-hud-stat">⏱ <strong id="mg-hud-time">${DURATION.toFixed(1)} s</strong></span>
+                <span class="mg-hud-stat">⏱ <strong id="mg-hud-time">${DURATION} s</strong></span>
                 <span class="mg-hud-stat">🎁 <strong id="mg-hud-gifts">0</strong></span>
                 <span class="mg-hud-stat">❄️ <strong id="mg-hud-hits">0</strong></span>
               </div>
@@ -5012,7 +5012,7 @@
             const elG = document.getElementById("mg-hud-gifts");
             const elH = document.getElementById("mg-hud-hits");
             const elP = document.getElementById("mg-hud-pts");
-            if (elT) elT.textContent = `${st.timeLeft.toFixed(1)} s`;
+            if (elT) elT.textContent = `${Math.ceil(st.timeLeft)} s`;
             if (elG) elG.textContent = String(st.gifts);
             if (elH) elH.textContent = String(st.hits);
             if (elP) elP.textContent = `${formatPointsDE(computeJumpPoints(st.gifts))} Pkt`;
@@ -5052,7 +5052,7 @@
           container.innerHTML = `
             <div class="mg-hud-bar">
               <div class="mg-hud-group">
-                <span class="mg-hud-stat">⏱ <strong id="mg-hud-time">${DURATION.toFixed(1)} s</strong></span>
+                <span class="mg-hud-stat">⏱ <strong id="mg-hud-time">${DURATION} s</strong></span>
                 <span class="mg-hud-stat">⚡ Kurzschlüsse: <strong id="mg-hud-shorts">0</strong></span>
                 <span class="mg-hud-stat">Weg: <strong id="mg-hud-prog">0 %</strong></span>
               </div>
@@ -5154,7 +5154,7 @@
               st.finished = true;
               st.easterEggGlow = 1;
               const pts = computePcbPoints(true, st.timeLeft, st.shorts, 100);
-              const sum = `Ziel erreicht! ${st.timeLeft.toFixed(1)} s Restzeit · ${st.shorts} Kurzschlüsse`;
+              const sum = `Ziel erreicht! ${Math.ceil(st.timeLeft)} s Restzeit · ${st.shorts} Kurzschlüsse`;
               finishRun(pts, sum, makeSnap(true));
             }
           }
@@ -5227,7 +5227,7 @@
             const elT = document.getElementById("mg-hud-time");
             const elS = document.getElementById("mg-hud-shorts");
             const elP = document.getElementById("mg-hud-prog");
-            if (elT) elT.textContent = `${st.timeLeft.toFixed(1)} s`;
+            if (elT) elT.textContent = `${Math.ceil(st.timeLeft)} s`;
             if (elS) elS.textContent = String(st.shorts);
             if (elP) elP.textContent = `${st.bestProgressPct} %`;
 
@@ -5284,7 +5284,7 @@
           container.innerHTML = `
             <div class="mg-hud-bar">
               <div class="mg-hud-group">
-                <span class="mg-hud-stat">⏱ <strong id="mg-hud-time">${DURATION.toFixed(1)} s</strong></span>
+                <span class="mg-hud-stat">⏱ <strong id="mg-hud-time">${DURATION} s</strong></span>
                 <span class="mg-hud-stat">Disziplin: <strong id="mg-hud-phase">1 / 3</strong></span>
                 <span class="mg-hud-stat">Fehler: <strong id="mg-hud-err">0</strong></span>
               </div>
@@ -5378,7 +5378,7 @@
               st.lastMsg = "🏁 Alle 3 Disziplinen komplett ausgerüstet!";
               drawBoard();
               const pts = computeTransitionPoints(st.phaseIdx, st.errors, st.timeLeft);
-              const sum = `Alle 3 Disziplinen geschafft! ${st.timeLeft.toFixed(1)} s Rest · ${st.errors} Fehler`;
+              const sum = `Alle 3 Disziplinen geschafft! ${Math.ceil(st.timeLeft)} s Rest · ${st.errors} Fehler`;
               finishRun(pts, sum, makeSnap(true));
               return;
             }
@@ -5478,7 +5478,7 @@
             st.timeLeft = Math.max(0, st.timeLeft - dt);
 
             const elT = document.getElementById("mg-hud-time");
-            if (elT) elT.textContent = `${st.timeLeft.toFixed(1)} s`;
+            if (elT) elT.textContent = `${Math.ceil(st.timeLeft)} s`;
 
             if (typeof onFrame === "function" && now - lastBroadcastTs >= 200) {
               lastBroadcastTs = now;
@@ -7220,7 +7220,7 @@
         const statusEl = document.getElementById("tv-mg-status-line");
 
         if (timeEl && snap.timeLeft !== undefined) {
-          timeEl.textContent = `${Number(snap.timeLeft).toFixed(1)} s`;
+          timeEl.textContent = `${Math.ceil(Number(snap.timeLeft))} s`;
         }
 
         if (snap.game === "jump") {
@@ -7326,7 +7326,7 @@
                     </h2>
                   </div>
                   <div class="mg-hud-group" id="tv-mg-hud">
-                    <span class="mg-hud-stat" style="font-size:1.15rem;">⏱ <strong id="tv-mg-time" style="font-size:1.5rem;">${mgMeta.duration.toFixed(1)} s</strong></span>
+                    <span class="mg-hud-stat" style="font-size:1.15rem;">⏱ <strong id="tv-mg-time" style="font-size:1.5rem;">${mgMeta.duration} s</strong></span>
                     <span class="mg-hud-stat" style="font-size:1.15rem;" id="tv-mg-extra">Bereit…</span>
                   </div>
                 </div>
