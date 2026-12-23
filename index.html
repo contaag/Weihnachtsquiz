@@ -8729,10 +8729,12 @@
               const h = 44 + Math.floor(Math.random() * 24);
               st.entities.push({ t: "i", x: x0, y: groundY - h, w: 32, h, top: false });
               st.entities.push({ t: "g", x: x0 - 4, y: groundY - h - 76, w: 28, h: 28, c: 0 });
+              st.entities.push({ t: "g", x: x0 - 4, y: groundY - h - 76, w: 28, h: 28, c: 0 });
               st.entities.push({ t: "g", x: x0 + 62, y: groundY - h - 54, w: 28, h: 28, c: 1 });
             } else if (roll < 0.38) {
               const h = 68 + Math.floor(Math.random() * 44);
               st.entities.push({ t: "i", x: x0, y: 14, w: 36, h, top: true });
+              st.entities.push({ t: "g", x: x0 + 4, y: groundY - 36, w: 28, h: 28, c: 2 });
               st.entities.push({ t: "g", x: x0 + 4, y: groundY - 36, w: 28, h: 28, c: 2 });
               st.entities.push({ t: "g", x: x0 + 64, y: groundY - 36, w: 28, h: 28, c: 0 });
             } else if (roll < 0.55) {
