@@ -11459,7 +11459,9 @@
 
             const baseTtl = kind === "vip" ? (1.35 - progress * 0.25) : (kind === "friendly" ? 1.85 : (1.95 - progress * 0.45));
             const r = kind === "vip" ? 25 : (kind === "friendly" ? 28 : 31);
-            const speedMul = 1 + progress * 0.45;
+            const typeMul = kind === "vip" ? 1.45 : (kind === "friendly" ? 0.85 : 1);
+            const randMul = 0.65 + Math.random() * 0.95; // 65 % bis 160 % Tempo
+            const speedMul = (1 + progress * 0.45) * typeMul * randMul;
             st.targets.push({
               id: st.nextTargetId++,
               kind,
